@@ -1,0 +1,29 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Mathoverflow512616.gammaWeight_eq_legendre",
+    "Mathoverflow512616.integrableOn_gammaMoment",
+    "Mathoverflow512616.spectral_laplace_representation",
+    "Mathoverflow512616.odd_gammaMoment_pos",
+    "Mathoverflow512616.evenSpectralDiff_pos_of_half_le",
+    "Mathoverflow512616.evenSpectralDiff_unique_crossing",
+    "Mathoverflow512616.evenSpectralLaplace_propagation",
+    "Mathoverflow512616.even_gammaMoment_hierarchy",
+    "Mathoverflow512616.mathoverflow_512616",
+    "Mathoverflow512616.mathoverflow_512616_strict",
+    "Mathoverflow512616.even_mode_unique_threshold",
+    "Mathoverflow512616.evenThreshold_strictAnti",
+    "Mathoverflow512616.evenThreshold_two_four_bounds",
+    "Mathoverflow512616.signed_moment_implication_iff",
+    "Mathoverflow512616.unique_governing_index",
+    "Mathoverflow512616.evenThreshold_tendsto_double_log",
+    "Mathoverflow512616.signed_gammaMoment_asymptotic"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "enable_nanoda": true
+}

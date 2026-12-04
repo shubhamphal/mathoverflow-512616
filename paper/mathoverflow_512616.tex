@@ -1,0 +1,1729 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amssymb,mathtools}
+\usepackage{booktabs}
+\usepackage[expansion=false]{microtype}
+\usepackage[margin=1in]{geometry}
+\usepackage[hidelinks,hypertexnames=false]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\impart}{\mathrm{Im}}
+\newcommand{\repart}{\mathrm{Re}}
+\newcommand{\leandecl}[1]{\texttt{#1}}
+
+\title[Spectral Single-Crossing for Gamma-Ratio Moments]{Spectral Single-Crossing and Sign Propagation\\for Gamma-Ratio Moments}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 26A48, 33B15; Secondary 26D15, 44A10.}
+\keywords{Gamma-ratio moments, double-Stieltjes representation, Laplace transform, single-crossing kernel, variation-diminishing property, Rodrigues formula, asymptotic analysis.}
+
+\begin{document}
+
+\begin{abstract}
+For $0 < \alpha < 1$, consider the positive Borel measure
+\[
+  d\nu_\alpha(a)
+  = 2 (2a)^{-1-\alpha} \frac{\Gamma(2a+1)}{2^{2a}\Gamma(a)\Gamma(a+2)}\,da
+\]
+on $(0, \infty)$, the sign-changing rational products
+$q_k(a) = \prod_{j=1}^{k-1} \frac{a-j}{a+j+1}$ for integers $k \ge 1$ (with
+$q_1(a) = 1$), and the associated moments
+$M_k(\alpha) = \int_0^\infty q_k(a)\,d\nu_\alpha(a)$. We prove that for every
+$0 < \alpha < 1$, if $M_2(\alpha) \le 0$, then $(-1)^k M_k(\alpha) \le 0$ for
+every integer $k \ge 1$, with strict inequality $(-1)^k M_k(\alpha) < 0$ for
+every $k \neq 2$. Via Legendre duplication, an iterated Mellin--Rodrigues
+integration by parts, a double-Stieltjes keyhole-slit Cauchy representation of
+$t^{-1}(-\log t)^{\alpha-1}$, an elementary arcsine-shift evaluation of a
+Poisson--Beta integral, and hyperbolic integration by parts, we establish the
+exact spectral Laplace representation
+\[
+  (-1)^k M_k(\alpha)
+  = -\frac{2^{1-\alpha}\Gamma(1-\alpha)}{\pi\alpha}
+    \int_0^\infty e^{-2ku}\bigl(H_\alpha^+(u) + (-1)^{k-1} H_\alpha^-(u)\bigr)\,du,
+\]
+where $H_\alpha^+(u) = R(u)^\alpha \sin(\alpha\theta(u)) > 0$ and
+$H_\alpha^-(u) = \sin(\pi\alpha)(2\log\cosh u)^\alpha > 0$ with
+$R(u) = \sqrt{4\log^2(\sinh u) + \pi^2}$ and
+$\theta(u) = \frac{\pi}{2} + \arctan\bigl(\frac{2\log\sinh u}{\pi}\bigr) \in (0, \pi)$.
+Every odd moment $M_{2n+1}(\alpha)$ is strictly positive and strictly
+decreasing in $n$. For even modes, a global half-angle monotonicity inequality
+shows that $D_\alpha = H_\alpha^+ - H_\alpha^-$ is strictly positive on
+$(0, \infty)$ when $\frac{1}{2} \le \alpha < 1$, whereas when
+$0 < \alpha < \frac{1}{2}$ the kernel $D_\alpha$ vanishes at a unique point
+$u_*(\alpha) > 0$, switching once from positive to negative.
+Variation-diminishing propagation for
+$J_\alpha(\lambda) = \int_0^\infty e^{-\lambda u} D_\alpha(u)\,du$ yields
+$e^{-(\mu-\lambda)u_*(\alpha)} J_\alpha(\lambda) < J_\alpha(\mu)$ for
+$0 < \lambda < \mu$, a unique zero $\lambda_*(\alpha) > 0$ of $J_\alpha$, and
+the strict hierarchy $M_{2n}(\alpha) \le 0 \implies M_{2m}(\alpha) < 0$ for
+$1 \le n < m$. Each even mode $M_{2n}$ ($n \ge 1$) has a unique sign-change
+threshold $\alpha_{2n} \in (0, \frac{1}{2})$, strictly decreasing in $n$ with
+$\alpha_4 < \frac{1}{4} < \alpha_2 < \frac{7}{25}$ and asymptotic
+$\alpha_{2n} \sim \frac{\log\log(2n)}{2\log(2n)}$ as $n \to \infty$; pairwise
+implication $(-1)^{k_0} M_{k_0}(\alpha) \le 0 \implies (-1)^k M_k(\alpha) \le 0$
+holds across $\alpha \in (0, 1)$ if and only if $k$ is odd or ($k_0$ is even
+and $k_0 \le k$), singling out $k_0 = 2$ as the unique universal governing
+index; and for fixed $0 < \alpha < 1$,
+$\lim_{k \to \infty} k (\log k)^{1-\alpha} (-1)^k M_k(\alpha) = -\frac{1}{2}\Gamma(1-\alpha)$.
+All results are formally verified in Lean~4.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and main results}\label{sec:intro}
+
+\subsection{Background and problem statement}\label{subsec:bg}
+
+For $\alpha \in (0, 1)$, define the positive weight density and associated
+Borel measure on $(0, \infty)$ by
+\begin{equation}\label{eq:weight}
+  w_\alpha(a)
+  := 2 (2a)^{-1-\alpha} \frac{\Gamma(2a+1)}{2^{2a}\Gamma(a)\Gamma(a+2)},
+  \qquad d\nu_\alpha(a) := w_\alpha(a)\,da \qquad (a > 0).
+\end{equation}
+For each integer $k \ge 1$, define the rational product
+\begin{equation}\label{eq:qk}
+  q_k(a) := \prod_{j=1}^{k-1} \frac{a - j}{a + j + 1},
+  \qquad q_1(a) := 1,
+\end{equation}
+and the $k$-th gamma-ratio moment
+\begin{equation}\label{eq:Mk}
+  M_k(\alpha)
+  := \int_0^\infty q_k(a)\,d\nu_\alpha(a)
+  = \int_0^\infty q_k(a) w_\alpha(a)\,da.
+\end{equation}
+On $(0, \infty)$ one has $|q_k(a)| < 1$ for every $k \ge 2$, while
+$w_\alpha(a)$ has the integrable singularity $a^{-\alpha}$ as $a \to 0^+$ and
+the integrable algebraic decay $a^{-3/2-\alpha}$ as $a \to \infty$ (by
+Stirling's asymptotic formula for the Euler gamma function
+\cite{andrews1999,whittaker2021}), so $M_k(\alpha)$ converges absolutely for
+all $\alpha \in (0, 1)$ and $k \ge 1$. For $k \ge 2$, the rational factor
+$q_k(a)$ has $k - 1$ simple zeros at $a = 1, 2, \dots, k - 1$, taking the
+boundary value $\lim_{a \to 0^+} q_k(a) = \frac{2(-1)^{k-1}}{k(k+1)}$ at the
+origin and tending to $1$ as $a \to \infty$. Thus $(-1)^k M_k(\alpha)$
+measures a signed balance between the power singularity $a^{-\alpha}$ near $0$
+(where $(-1)^k q_k(a) < 0$) and the $k - 1$ oscillatory lobes on $(0, \infty)$
+(where $(-1)^k q_k(a) \to (-1)^k$ as $a \to \infty$).
+
+In MathOverflow question~512616 (June~25, 2026), user672587~\cite{user672587}
+asked whether, for every $0 < \alpha < 1$, the single inequality
+$M_2(\alpha) \le 0$ implies $(-1)^k M_k(\alpha) \le 0$ for every integer
+$k \ge 1$. In the comment thread on~\cite{user672587}, after Iosif Pinelis
+inquired about the origin of the inequality, user672587 noted that for $k = 2$
+the factor $q_2(a) = \frac{a-1}{a+2}$ changes sign only once at $a = 1$, so
+splitting $(0, \infty) = (0, 1) \cup (1, \infty)$ produces a monotone ratio
+between the positive tail and negative head as $\alpha$ varies and yields a
+unique sign change of $M_2(\alpha)$ near $\alpha \approx 0.268$, while
+numerical evaluations indicated that higher even modes switch sign at smaller
+values of $\alpha$. For $k \ge 3$, the $(k - 1)$-fold sign alternation of
+$q_k(a)$ obstructs direct $a$-axis splitting, and neither pointwise comparisons
+among $(-1)^k q_k(a)$ nor classical Hamburger or Stieltjes moment-positivity
+criteria~\cite{shohat1943} yield the implication directly.
+
+In this paper we prove the inequality of user672587~\cite{user672587} in full,
+with strict inequality for every $k \neq 2$, and determine the complete sign,
+threshold, pairwise implication, and asymptotic structure of the family
+$\{M_k(\alpha) : 0 < \alpha < 1,\; k \ge 1\}$. Combining Mellin-transform
+duality~\cite{paris2001} with a double-Stieltjes contour representation and
+Laplace-transform sign propagation in the tradition of Widder~\cite{widder1941}
+and Schilling, Song, and Vondr\'{a}\v{c}ek~\cite{schilling2012}, we convert the
+$(k - 1)$-crossing integral~\eqref{eq:Mk} into an exact Laplace transform at
+frequency $\lambda = 2k$ of an explicit $k$-independent spectral kernel on
+$(0, \infty)$. For odd $k$ the kernel is strictly positive for every
+$\alpha \in (0, 1)$; for even $k$ the kernel is strictly positive when
+$\alpha \in [\frac{1}{2}, 1)$ and has a unique simple sign change on
+$(0, \infty)$ when $\alpha \in (0, \frac{1}{2})$. All oscillation in the mode
+index $k$ is therefore reduced to a single crossing on the spectral half-line.
+
+\subsection{Main theorems}\label{subsec:main}
+
+For $u > 0$ and $0 < \alpha < 1$, define the spectral modulus and spectral
+argument
+\begin{equation}\label{eq:Rtheta}
+  R(u) := \sqrt{4\log^2(\sinh u) + \pi^2},
+  \qquad
+  \theta(u) := \frac{\pi}{2} + \arctan\left(\frac{2\log\sinh u}{\pi}\right) \in (0, \pi),
+\end{equation}
+the upper-cut and lower-cut spectral kernels
+\begin{equation}\label{eq:Hpm}
+  H_\alpha^+(u) := R(u)^\alpha \sin(\alpha\theta(u)),
+  \qquad
+  H_\alpha^-(u) := \sin(\pi\alpha)\bigl(2\log\cosh u\bigr)^\alpha,
+\end{equation}
+the even-mode spectral difference kernel, and its continuous Laplace transform
+\begin{equation}\label{eq:DJ}
+  D_\alpha(u) := H_\alpha^+(u) - H_\alpha^-(u),
+  \qquad
+  J_\alpha(\lambda) := \int_0^\infty e^{-\lambda u} D_\alpha(u)\,du
+  \qquad (\lambda > 0).
+\end{equation}
+For all $\alpha \in (0, 1)$ and $u > 0$, one has $R(u) \ge \pi > 0$,
+$0 < \alpha\theta(u) < \pi\alpha < \pi$, and $\log\cosh u > 0$, so both
+$H_\alpha^+(u) > 0$ and $H_\alpha^-(u) > 0$.
+
+\begin{theorem}[Absolute integrability, spectral Laplace formula, and odd moments]\label{thm:spectral}
+Let $0 < \alpha < 1$.
+\begin{enumerate}
+\item[\textup{(a)}] For every $a > 0$,
+\begin{equation}\label{eq:legendre}
+  w_\alpha(a)
+  = \frac{2^{-\alpha}}{\sqrt{\pi}}\,a^{-\alpha}\,\frac{\Gamma(a + 1/2)}{\Gamma(a + 2)} > 0,
+\end{equation}
+and for every integer $k \ge 1$ the function $a \mapsto q_k(a) w_\alpha(a)$ is
+Lebesgue integrable on $(0, \infty)$ (equivalently, $q_k \in L^1(\nu_\alpha)$).
+\item[\textup{(b)}] For every integer $k \ge 1$, the functions
+$u \mapsto e^{-2ku} H_\alpha^+(u)$ and $u \mapsto e^{-2ku} H_\alpha^-(u)$ are
+Lebesgue integrable on $(0, \infty)$, and
+\begin{equation}\label{eq:laplace}
+  (-1)^k M_k(\alpha)
+  = -\frac{2^{1-\alpha}\Gamma(1-\alpha)}{\pi\alpha}
+    \int_0^\infty e^{-2ku}\bigl(H_\alpha^+(u) + (-1)^{k-1} H_\alpha^-(u)\bigr)\,du.
+\end{equation}
+In particular, for every integer $n \ge 0$ and every integer $n' \ge 1$,
+\begin{equation}\label{eq:parity}
+\begin{aligned}
+  M_{2n+1}(\alpha)
+  &= \frac{2^{1-\alpha}\Gamma(1-\alpha)}{\pi\alpha}
+     \int_0^\infty e^{-(4n+2)u}\bigl(H_\alpha^+(u) + H_\alpha^-(u)\bigr)\,du, \\
+  M_{2n'}(\alpha)
+  &= -\frac{2^{1-\alpha}\Gamma(1-\alpha)}{\pi\alpha}\,J_\alpha(4n').
+\end{aligned}
+\end{equation}
+\item[\textup{(c)}] For every integer $n \ge 0$, $M_{2n+1}(\alpha) > 0$
+(equivalently, $(-1)^k M_k(\alpha) < 0$ for every odd integer $k \ge 1$), and
+$M_{2m+1}(\alpha) < M_{2n+1}(\alpha)$ for all integers $0 \le n < m$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Single-crossing dichotomy and Laplace sign propagation]\label{thm:crossing}
+Let $0 < \alpha < 1$.
+\begin{enumerate}
+\item[\textup{(a)}] If $\frac{1}{2} \le \alpha < 1$, then $D_\alpha(u) > 0$ for
+every $u > 0$, $J_\alpha(\lambda) > 0$ for every $\lambda > 0$, and
+$M_{2n}(\alpha) < 0$ for every integer $n \ge 1$.
+\item[\textup{(b)}] If $0 < \alpha < \frac{1}{2}$, then there exists a unique
+$u_*(\alpha) \in (0, \infty)$ such that $D_\alpha(u_*(\alpha)) = 0$; moreover,
+$D_\alpha(u) > 0$ for all $0 < u < u_*(\alpha)$ and $D_\alpha(u) < 0$ for all
+$u > u_*(\alpha)$.
+\item[\textup{(c)}] If $0 < \alpha < \frac{1}{2}$, then with $u_*(\alpha) > 0$
+as in \textup{(b)}, every pair of real numbers $0 < \lambda < \mu$ satisfies
+\begin{equation}\label{eq:Jprop}
+  e^{-(\mu - \lambda) u_*(\alpha)} J_\alpha(\lambda) < J_\alpha(\mu),
+\end{equation}
+and there exists a unique $\lambda_*(\alpha) \in (0, \infty)$ such that
+$J_\alpha(\lambda_*(\alpha)) = 0$, with $J_\alpha(\lambda) < 0$ for all
+$0 < \lambda < \lambda_*(\alpha)$ and $J_\alpha(\lambda) > 0$ for all
+$\lambda > \lambda_*(\alpha)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Even-mode sign hierarchy and affirmative solution of \cite{user672587}]\label{thm:main}
+Let $0 < \alpha < 1$.
+\begin{enumerate}
+\item[\textup{(a)}] For all integers $1 \le n < m$, if $M_{2n}(\alpha) \le 0$,
+then $M_{2m}(\alpha) < 0$.
+\item[\textup{(b)}] If $M_2(\alpha) \le 0$, then $(-1)^k M_k(\alpha) \le 0$ for
+every integer $k \ge 1$, and strictly $(-1)^k M_k(\alpha) < 0$ for every
+integer $k \ge 1$ with $k \neq 2$.
+\end{enumerate}
+\end{theorem}
+
+For each integer $n \ge 1$, define the $n$-th even-mode threshold by
+\begin{equation}\label{eq:alphadef}
+  \alpha_{2n} := \inf\{\alpha \in (0, 1) : M_{2n}(\alpha) \le 0\}.
+\end{equation}
+
+\begin{theorem}[Uniqueness, strict decrease, and rational bounds for even thresholds]\label{thm:thresholds}
+\leavevmode
+\begin{enumerate}
+\item[\textup{(a)}] For every integer $n \ge 1$, one has
+$0 < \alpha_{2n} < \frac{1}{2}$ and $M_{2n}(\alpha_{2n}) = 0$, with
+$M_{2n}(\alpha) > 0$ for all $0 < \alpha < \alpha_{2n}$ and
+$M_{2n}(\alpha) < 0$ for all $\alpha_{2n} < \alpha < 1$; in particular,
+$\alpha_{2n}$ is the unique zero of $\alpha \mapsto M_{2n}(\alpha)$ in $(0, 1)$.
+\item[\textup{(b)}] For all integers $1 \le n < m$, one has
+$0 < \alpha_{2m} < \alpha_{2n} < \frac{1}{2}$.
+\item[\textup{(c)}] The first two thresholds satisfy
+\begin{equation}\label{eq:a24}
+  \alpha_4 < \frac{1}{4} < \alpha_2 < \frac{7}{25},
+\end{equation}
+with $M_4(1/4) < 0 < M_2(1/4)$ and $M_2(7/25) < 0$. In particular, at
+$\alpha = \frac{1}{4}$ one has $(-1)^k M_k(1/4) < 0$ for every $k \neq 2$ while
+$M_2(1/4) > 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Pairwise sign-implication classification and unique governing index]\label{thm:implication}
+\leavevmode
+\begin{enumerate}
+\item[\textup{(a)}] For all integers $k_0 \ge 1$ and $k \ge 1$, the implication
+\begin{equation}\label{eq:pairimp}
+  \forall \alpha \in (0, 1), \qquad
+  (-1)^{k_0} M_{k_0}(\alpha) \le 0 \implies (-1)^k M_k(\alpha) \le 0
+\end{equation}
+holds if and only if $k$ is odd, or $k_0$ is even and $k_0 \le k$.
+\item[\textup{(b)}] For every integer $k_0 \ge 1$, the universal implication
+\begin{equation}\label{eq:govimp}
+  \forall \alpha \in (0, 1), \qquad
+  (-1)^{k_0} M_{k_0}(\alpha) \le 0
+  \implies \bigl(\forall k \ge 1,\; (-1)^k M_k(\alpha) \le 0\bigr)
+\end{equation}
+holds if and only if $k_0 = 2$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Double-logarithmic threshold asymptotic and large-\texorpdfstring{$k$}{k} moment law]\label{thm:asymptotic}
+\leavevmode
+\begin{enumerate}
+\item[\textup{(a)}] As $n \to \infty$,
+\begin{equation}\label{eq:doublelog}
+  \lim_{n \to \infty} \frac{2\log(2n)\,\alpha_{2n}}{\log\log(2n)} = 1,
+  \qquad
+  \lim_{n \to \infty} \alpha_{2n} = 0.
+\end{equation}
+\item[\textup{(b)}] For every fixed $0 < \alpha < 1$,
+\begin{equation}\label{eq:largek}
+  \lim_{k \to \infty} k (\log k)^{1-\alpha}\,(-1)^k M_k(\alpha)
+  = -\frac{\Gamma(1-\alpha)}{2}.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}\label{rem:phase}
+Combining Theorem~\ref{thm:crossing}(c) with Theorem~\ref{thm:thresholds}(a)
+gives the full sign diagram on $(\alpha, k) \in (0, 1) \times \Z_{\ge 1}$: for
+odd $k$, $(-1)^k M_k(\alpha) < 0$ everywhere; for even $k = 2n$,
+$(-1)^k M_k(\alpha) = M_{2n}(\alpha)$ shares the strict sign of
+$\alpha_{2n} - \alpha$, and for fixed $\alpha \in (0, \frac{1}{2})$ it shares
+the strict sign of $\lambda_*(\alpha) - 4n$. Thus the set of positive even
+moments $\{2n : M_{2n}(\alpha) > 0\} = \{2n : 2 \le 2n < \lambda_*(\alpha)/2\}$
+for fixed $\alpha \in (0, \frac{1}{2})$ is a finite (possibly empty) initial
+block of even integers, empty if and only if $\alpha \ge \alpha_2$.
+\end{remark}
+
+\section{Legendre duplication and Mellin--Rodrigues reduction}\label{sec:mellin}
+
+\subsection{Proof of Theorem~\texorpdfstring{\ref{thm:spectral}}{1.1}(a)}\label{subsec:pf1a}
+
+For any $\alpha \in \R$ and $a > 0$, the functional equation
+$\Gamma(2a + 1) = 2a\,\Gamma(2a)$ gives
+$2(2a)^{-1-\alpha}\Gamma(2a + 1) = 2^{1-\alpha} a^{-\alpha}\Gamma(2a)$, and
+Legendre's duplication formula~\cite[Theorem~1.5.1]{andrews1999},
+$\Gamma(2a)\,2^{1-2a}\sqrt{\pi} = \Gamma(a)\Gamma(a + 1/2)$, yields
+$2\Gamma(2a) = 2^{2a}\pi^{-1/2}\Gamma(a)\Gamma(a + 1/2)$. Substituting
+into~\eqref{eq:weight} cancels $2^{2a}\Gamma(a) > 0$ and
+establishes~\eqref{eq:legendre}; since $\Gamma(a + 1/2) > 0$ and
+$\Gamma(a + 2) > 0$, we obtain $w_\alpha(a) > 0$ for all $a > 0$.
+
+Fix $0 < \alpha < 1$ and $k \ge 1$. For every $a > 0$ and every
+$j \in \{1, \dots, k - 1\}$, we have $-(a + j + 1) < a - j < a + j + 1$, so
+$|(a - j)/(a + j + 1)| < 1$ and $|q_k(a)| \le 1$. By Euler's beta
+integral~\cite[Theorem~1.1.4]{andrews1999} and
+$\Gamma(3/2) = \frac{1}{2}\sqrt{\pi}$,
+\begin{equation}\label{eq:betarat}
+  \frac{\Gamma(a + 1/2)}{\Gamma(a + 2)}
+  = \frac{2}{\sqrt{\pi}} \int_0^1 t^{a - 1/2}(1 - t)^{1/2}\,dt
+  \qquad (a > 0).
+\end{equation}
+For $a \in (0, 1]$, bounding $t^{a - 1/2}(1 - t)^{1/2} \le t^{-1/2}$
+in~\eqref{eq:betarat} yields
+$\frac{\Gamma(a+1/2)}{\Gamma(a+2)} \le \frac{4}{\sqrt{\pi}}$, hence
+$w_\alpha(a) \le \frac{4\cdot 2^{-\alpha}}{\pi} a^{-\alpha}$, which is
+integrable on $(0, 1]$ since $\alpha < 1$. For $a > 1$, setting $t = e^{-s}$
+in~\eqref{eq:betarat} and applying $1 - e^{-s} \le s$ gives
+$\frac{\Gamma(a+1/2)}{\Gamma(a+2)} \le \frac{2}{\sqrt{\pi}}\int_0^\infty s^{1/2} e^{-as}\,ds = a^{-3/2}$
+(alternatively, decomposing $a = \lfloor a \rfloor + f$ with $f \in [0, 1)$ and
+iterating $\Gamma(z + 1) = z\Gamma(z)$ bounds
+$\frac{\Gamma(a+1/2)}{\Gamma(a+2)} \le C(a + 1)^{-1}$, and on $(k, \infty)$ one
+also gets $w_\alpha(a) = O(a^{-1-\alpha}) \in L^1(k, \infty)$ since
+$\alpha > 0$). Thus $w_\alpha(a) \le \frac{2^{-\alpha}}{\sqrt{\pi}} a^{-3/2-\alpha}$
+is integrable on $(1, \infty)$. Because $q_k w_\alpha$ is continuous on
+$(0, \infty)$ and satisfies $|q_k(a) w_\alpha(a)| \le w_\alpha(a)$, it lies in
+$L^1(0, \infty)$, and equivalently $q_k \in L^1(\nu_\alpha)$. This proves
+Theorem~\ref{thm:spectral}(a). \qed
+
+\subsection{Mellin--Rodrigues identity and Cauchy-kernel integration by parts}\label{subsec:rodrigues}
+
+Fix an integer $m \ge 0$ and write $k = m + 1$. Define polynomials
+$P_{m, j}(t)$ of degree at most $j$ for $0 \le j \le m$ by $P_{m, 0}(t) := 1$
+and the recurrence
+\begin{equation}\label{eq:Prod}
+  P_{m, j+1}(t)
+  := t(1 - t) P_{m, j}'(t) + \left(m + \frac{1}{2} - j\right)(1 - 2t) P_{m, j}(t),
+\end{equation}
+and define the Rodrigues functions
+$\Phi_{m, j}(t) := P_{m, j}(t)\,(t(1 - t))^{m + 1/2 - j}$ on $[0, 1]$. For
+$0 \le j < m$ and $t \in (0, 1)$, the product rule gives
+$\Phi_{m, j}'(t) = \Phi_{m, j+1}(t)$, so
+$\Phi_{m, j}(t) = \frac{d^j}{dt^j}[(t(1 - t))^{m + 1/2}]$. For every
+$0 \le j \le m$, we have $m + \frac{1}{2} - j \ge \frac{1}{2} > 0$, so
+$\Phi_{m, j}$ is continuous on $[0, 1]$ with
+$\Phi_{m, j}(0) = \Phi_{m, j}(1) = 0$, and with
+$C_m := \sup_{t \in [0, 1]} |P_{m, m}(t)| < \infty$,
+\begin{equation}\label{eq:Phibd}
+  |\Phi_{m, m}(t)| \le C_m \sqrt{t(1 - t)} \qquad (t \in [0, 1]).
+\end{equation}
+
+\begin{lemma}[Mellin--Rodrigues reduction and Cauchy-kernel identities]\label{lem:rodrigues}
+Let $m \ge 0$ be an integer.
+\begin{enumerate}
+\item[\textup{(a)}] For every $a > 0$,
+\begin{equation}\label{eq:mellinrod}
+  (-1)^{m+1} q_{m+1}(a)\,\frac{\Gamma(a + 1/2)}{\Gamma(a + 2)}
+  = -\frac{1}{\Gamma(m + 3/2)} \int_0^1 t^{a - 1} \Phi_{m, m}(t)\,dt.
+\end{equation}
+\item[\textup{(b)}] For every $0 < \alpha < 1$, the function
+$t \mapsto t^{-1}(-\log t)^{\alpha - 1} \Phi_{m, m}(t)$ is integrable on
+$(0, 1)$ and
+\begin{equation}\label{eq:logform}
+  (-1)^{m+1} M_{m+1}(\alpha)
+  = -\frac{2^{-\alpha}\Gamma(1-\alpha)}{\sqrt{\pi}\,\Gamma(m + 3/2)}
+    \int_0^1 t^{-1}(-\log t)^{\alpha - 1} \Phi_{m, m}(t)\,dt.
+\end{equation}
+\item[\textup{(c)}] For every $r > 0$,
+\begin{equation}\label{eq:cauchyibp}
+\begin{aligned}
+  \int_0^1 \frac{\Phi_{m, m}(t)}{t + r}\,dt
+  &= m! \int_0^1 \frac{(t(1 - t))^{m + 1/2}}{(t + r)^{m + 1}}\,dt, \\
+  \int_0^1 \frac{\Phi_{m, m}(t)}{1 + r - t}\,dt
+  &= (-1)^m m! \int_0^1 \frac{(t(1 - t))^{m + 1/2}}{(t + r)^{m + 1}}\,dt.
+\end{aligned}
+\end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) Let $0 \le j < m$ and let $b \in \R$ satisfy $b + m - j > 0$. Set
+$G(t) := t^b \Phi_{m, j}(t)$ for $t \in (0, 1)$ and $G(0) = G(1) = 0$. On
+$(0, 1)$, $G'(t) = b t^{b-1}\Phi_{m, j}(t) + t^b \Phi_{m, j+1}(t)$. Near
+$t = 0$, $t^b \Phi_{m, j}(t) = P_{m, j}(t)\,t^{b + m + 1/2 - j}(1 - t)^{m + 1/2 - j} \to 0$
+since $b + m + \frac{1}{2} - j > \frac{1}{2} > 0$, while both
+$t^{b-1}\Phi_{m, j}(t) = O(t^{b + m - 1/2 - j})$ and
+$t^b \Phi_{m, j+1}(t) = O(t^{b + m - 1/2 - j})$ are integrable because
+$b + m - \frac{1}{2} - j > -\frac{1}{2} > -1$. Near $t = 1$,
+$G(t) = O((1 - t)^{m + 1/2 - j}) \to 0$ and
+$G'(t) = O((1 - t)^{m - 1/2 - j})$ with $m - \frac{1}{2} - j \ge \frac{1}{2} > -1$.
+Hence the fundamental theorem of calculus gives
+\[
+  \int_0^1 t^b \Phi_{m, j+1}(t)\,dt
+  = -b \int_0^1 t^{b - 1} \Phi_{m, j}(t)\,dt.
+\]
+For $a > 0$, induction over $j = 0, 1, \dots, m - 1$ with $b = a - (m - j)$
+(satisfying $b + m - j = a > 0$) yields
+\[
+  \int_0^1 t^{a - 1} \Phi_{m, m}(t)\,dt
+  = \left(\prod_{j=1}^m \bigl(-(a - j)\bigr)\right)
+    \int_0^1 t^{a - 1/2}(1 - t)^{m + 1/2}\,dt.
+\]
+By the beta integral and the Pochhammer identity
+$\Gamma(a + m + 2) = \Gamma(a + 2)\prod_{j=1}^m (a + j + 1)$, the integral on
+the right equals
+$\frac{\Gamma(a + 1/2)\Gamma(m + 3/2)}{\Gamma(a + 2)\prod_{j=1}^m (a + j + 1)}$.
+Factoring $\prod_{j=1}^m (-(a - j)) = (-1)^m \prod_{j=1}^m (a - j)$ and using
+$(-1)^{m+1} = -(-1)^m$ yields~\eqref{eq:mellinrod}.
+
+(b) For every $t \in (0, 1)$, setting $L := -\log t > 0$ gives
+$t^{a - 1} = t^{-1} e^{-aL}$, so Euler's gamma
+integral~\cite[(1.1.1)]{andrews1999} gives
+\begin{equation}\label{eq:gammalog}
+  \int_0^\infty a^{-\alpha} t^{a - 1}\,da
+  = \Gamma(1 - \alpha)\,t^{-1}(-\log t)^{\alpha - 1}.
+\end{equation}
+By~\eqref{eq:Phibd} and~\eqref{eq:gammalog},
+\[
+  \int_0^1 \int_0^\infty \bigl|a^{-\alpha} t^{a - 1} \Phi_{m, m}(t)\bigr|\,da\,dt
+  \le C_m \Gamma(1 - \alpha)
+      \int_0^1 t^{-1/2}(1 - t)^{1/2}(-\log t)^{\alpha - 1}\,dt.
+\]
+On $(0, 1/2]$, $-\log t \ge \log 2 > 0$ and $\alpha - 1 < 0$, so the integrand
+is at most $(\log 2)^{\alpha - 1} t^{-1/2} \in L^1(0, 1/2)$. On $(1/2, 1)$,
+$-\log t = -\log(1 - (1 - t)) \ge 1 - t$, so the integrand is at most
+$\sqrt{2}\,(1 - t)^{\alpha - 1/2} \in L^1(1/2, 1)$ since
+$\alpha - \frac{1}{2} > -\frac{1}{2} > -1$. Thus
+$a^{-\alpha} t^{a - 1}\Phi_{m, m}(t) \in L^1((0, \infty) \times (0, 1))$.
+Combining~\eqref{eq:legendre} and~\eqref{eq:mellinrod}, applying Fubini's
+theorem~\cite{paris2001}, and substituting~\eqref{eq:gammalog}
+proves~\eqref{eq:logform}.
+
+(c) For $r > 0$, $(t + r)^{-(s + 1)}$ and $(1 + r - t)^{-(s + 1)}$ are smooth
+on $[0, 1]$ with derivatives $-(s + 1)(t + r)^{-(s + 2)}$ and
+$+(s + 1)(1 + r - t)^{-(s + 2)}$. Integrating by parts $m$ times against
+$\Phi_{m, j+1} = \Phi_{m, j}'$ using $\Phi_{m, j}(0) = \Phi_{m, j}(1) = 0$
+yields the first identity in~\eqref{eq:cauchyibp} together with
+\[
+  \int_0^1 \frac{\Phi_{m, m}(t)}{1 + r - t}\,dt
+  = (-1)^m m! \int_0^1 \frac{(t(1 - t))^{m + 1/2}}{(1 + r - t)^{m + 1}}\,dt.
+\]
+The change of variables $t \mapsto 1 - t$ preserves $t(1 - t)$ and maps
+$1 + r - t$ to $t + r$, establishing the second identity
+in~\eqref{eq:cauchyibp}.
+\end{proof}
+
+\section{Elementary arcsine-shift evaluation of the Poisson--Beta kernel}\label{sec:poisson}
+
+\begin{lemma}[Poisson--Beta closed form]\label{lem:poisson}
+For every integer $m \ge 0$ and every $r > 0$,
+\begin{equation}\label{eq:poisson}
+  \int_0^1 \frac{(t(1 - t))^{m + 1/2}}{(t + r)^{m + 1}}\,dt
+  = \frac{\sqrt{\pi}\,\Gamma(m + 3/2)}{(m + 1)!}\,
+    \bigl(\sqrt{1 + r} - \sqrt{r}\bigr)^{2m + 2}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Let $q \in (0, 1)$ and define $\Phi : [0, \pi] \to [0, \pi]$ by
+$\Phi(\psi) := \psi - \arcsin(q\sin\psi)$. Since $|q\sin\psi| \le q < 1$ for
+all $\psi \in \R$, $\Phi$ is continuously differentiable with $\Phi(0) = 0$,
+$\Phi(\pi) = \pi$, and
+\[
+  \Phi'(\psi) = 1 - \frac{q\cos\psi}{\sqrt{1 - q^2\sin^2\psi}}.
+\]
+Put $\delta(\psi) := \arcsin(q\sin\psi) \in (-\frac{\pi}{2}, \frac{\pi}{2})$,
+so $\sin\delta = q\sin\psi$ and $\cos\delta = \sqrt{1 - q^2\sin^2\psi} > 0$. By
+angle subtraction,
+\begin{align*}
+  \sin(\Phi(\psi))
+  &= \sin\psi\cos\delta - \cos\psi\sin\delta
+   = \sin\psi(\cos\delta - q\cos\psi), \\
+  \cos(\Phi(\psi))
+  &= \cos\psi\cos\delta + \sin\psi\sin\delta
+   = \cos\psi\cos\delta + q\sin^2\psi,
+\end{align*}
+and therefore, using $\cos^2\delta = 1 - q^2\sin^2\psi$ and
+$1 - \sin^2\psi = \cos^2\psi$,
+\[
+  1 - 2q\cos(\Phi(\psi)) + q^2
+  = (1 - q^2\sin^2\psi) - 2q\cos\psi\cos\delta + q^2(1 - \sin^2\psi)
+  = (\cos\delta - q\cos\psi)^2 > 0.
+\]
+Hence $\frac{\sin^2(\Phi(\psi))}{1 - 2q\cos(\Phi(\psi)) + q^2} = \sin^2\psi$
+for all $\psi \in \R$. Changing variables via $\varphi = \Phi(\psi)$ gives
+\begin{equation}\label{eq:poissonang}
+\begin{aligned}
+  \int_0^\pi \left(\frac{\sin^2\varphi}{1 - 2q\cos\varphi + q^2}\right)^{m + 1} d\varphi
+  &= \int_0^\pi \sin^{2m + 2}\psi
+     \left(1 - \frac{q\cos\psi}{\sqrt{1 - q^2\sin^2\psi}}\right) d\psi \\
+  &= \int_0^\pi \sin^{2m + 2}\psi\,d\psi,
+\end{aligned}
+\end{equation}
+because $G(\psi) := \sin^{2m + 2}\psi\,\frac{q\cos\psi}{\sqrt{1 - q^2\sin^2\psi}}$
+satisfies $G(\pi - \psi) = -G(\psi)$ and thus integrates to $0$ over $[0, \pi]$.
+
+Now let $r > 0$ and put $q := (\sqrt{1 + r} - \sqrt{r})^2$. From
+$(\sqrt{1 + r} - \sqrt{r})(\sqrt{1 + r} + \sqrt{r}) = 1$ and
+$\sqrt{1 + r} + \sqrt{r} > 1$, we have $q \in (0, 1)$ and
+$\frac{1 - q}{\sqrt{1 + r} - \sqrt{r}} = (\sqrt{1 + r} + \sqrt{r}) - (\sqrt{1 + r} - \sqrt{r}) = 2\sqrt{r}$,
+so $r = \frac{(1 - q)^2}{4q}$. Substituting $t = \frac{1 - \cos\varphi}{2}$
+($\varphi \in (0, \pi)$) in~\eqref{eq:poisson} yields
+$dt = \frac{1}{2}\sin\varphi\,d\varphi$,
+$t(1 - t) = \frac{1}{4}\sin^2\varphi$, and
+\[
+  t + r
+  = \frac{1 - \cos\varphi}{2} + \frac{(1 - q)^2}{4q}
+  = \frac{1 - 2q\cos\varphi + q^2}{4q}.
+\]
+Since $2^{-(2m + 1)} \cdot 4^{m + 1} \cdot \frac{1}{2} = 1$ and
+$q^{m + 1} = (\sqrt{1 + r} - \sqrt{r})^{2m + 2}$,
+identity~\eqref{eq:poissonang} gives
+\[
+  \int_0^1 \frac{(t(1 - t))^{m + 1/2}}{(t + r)^{m + 1}}\,dt
+  = q^{m + 1} \int_0^\pi
+      \left(\frac{\sin^2\varphi}{1 - 2q\cos\varphi + q^2}\right)^{m + 1} d\varphi
+  = q^{m + 1} \int_0^\pi \sin^{2m + 2}\psi\,d\psi.
+\]
+Finally, splitting at $\frac{\pi}{2}$ and substituting $s = \sin^2\psi$ gives
+\[
+  \int_0^\pi \sin^{2m + 2}\psi\,d\psi
+  = 2\int_0^{\pi/2} \sin^{2m + 2}\psi\,d\psi
+  = B\left(m + \frac{3}{2}, \frac{1}{2}\right)
+  = \frac{\sqrt{\pi}\,\Gamma(m + 3/2)}{(m + 1)!},
+\]
+completing the proof of~\eqref{eq:poisson}.
+\end{proof}
+
+\section{Double-Stieltjes Cauchy representation and proof of Theorem~\texorpdfstring{\ref{thm:spectral}}{1.1}(b)--(c)}\label{sec:stieltjes}
+
+\subsection{Keyhole-slit Cauchy identity for the logarithmic kernel}\label{subsec:keyhole}
+
+For $0 < \alpha < 1$, define the upper-cut and lower-cut Stieltjes densities on
+$(0, \infty)$ by
+\begin{equation}\label{eq:sigmapm}
+\begin{aligned}
+  \sigma_\alpha^+(r)
+  &:= \frac{1}{\pi r}\bigl(\log^2 r + \pi^2\bigr)^{(\alpha - 1)/2}
+      \sin\left((1 - \alpha)\left(\frac{\pi}{2} + \arctan\frac{\log r}{\pi}\right)\right), \\
+  \sigma_\alpha^-(r)
+  &:= \frac{\sin(\pi\alpha)}{\pi(1 + r)}\,\bigl(\log(1 + r)\bigr)^{\alpha - 1}.
+\end{aligned}
+\end{equation}
+For all $r > 0$, writing
+$\vartheta(r) := \frac{\pi}{2} + \arctan\frac{\log r}{\pi} \in (0, \pi)$ gives
+$0 < (1 - \alpha)\vartheta(r) < \pi$, so $\sigma_\alpha^+(r) > 0$ and
+$\sigma_\alpha^-(r) > 0$. Whereas the classical Stieltjes
+transform~\cite{schilling2012,widder1941} integrates against $(t + r)^{-1}$
+along a single cut $(-\infty, 0]$, the function
+$f_\alpha(z) := z^{-1}(-\log z)^{\alpha - 1}$ is holomorphic on the doubly slit
+plane $\C \setminus \bigl((-\infty, 0] \cup [1, \infty)\bigr)$, because the
+principal logarithm $\log z$ is cut along $(-\infty, 0]$ and $-\log z$ hits
+$(-\infty, 0]$ precisely on $[1, \infty)$.
+
+\begin{lemma}[Double-Stieltjes representation of $t^{-1}(-\log t)^{\alpha - 1}$]\label{lem:stieltjes}
+For every $0 < \alpha < 1$ and every $t \in (0, 1)$, the functions
+$r \mapsto \frac{\sigma_\alpha^+(r)}{t + r}$ and
+$r \mapsto \frac{\sigma_\alpha^-(r)}{1 + r - t}$ are Lebesgue integrable on
+$(0, \infty)$, and
+\begin{equation}\label{eq:dblstieltjes}
+  t^{-1}(-\log t)^{\alpha - 1}
+  = \int_0^\infty \frac{\sigma_\alpha^+(r)}{t + r}\,dr
+  + \int_0^\infty \frac{\sigma_\alpha^-(r)}{1 + r - t}\,dr.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Fix $t \in (0, 1)$ and set $F(z) := \frac{(-\log z)^{\alpha - 1}}{z(z - t)}$,
+where both $\log$ and $w \mapsto w^{\alpha - 1} = \exp((\alpha - 1)\log w)$ use
+the principal branch with $\arg \in (-\pi, \pi]$. Whenever $\impart\,z \neq 0$
+or $z \in (0, 1)$, one has $-\log z \in \C \setminus (-\infty, 0]$: if
+$\impart\,z > 0$ then $\arg z \in (0, \pi)$ and
+$\impart(-\log z) = -\arg z \in (-\pi, 0)$; if $\impart\,z < 0$ then
+$\arg z \in (-\pi, 0)$ and $\impart(-\log z) \in (0, \pi)$; if $z \in (0, 1)$
+then $-\log z > 0$. Thus $F$ is holomorphic on
+$\Omega_t := \bigl(\C \setminus ((-\infty, 0] \cup [1, \infty))\bigr) \setminus \{t\}$,
+and since $\alpha - 1 < 0$ and $|-\log z| \ge |\log|z||$,
+\begin{equation}\label{eq:Fmod}
+  |F(z)|
+  = \frac{|-\log z|^{\alpha - 1}}{|z|\,|z - t|}
+  \le \frac{|\log|z||^{\alpha - 1}}{|z|\,|z - t|}
+  \qquad (z \in \Omega_t,\; |z| \neq 1).
+\end{equation}
+
+Choose $\varepsilon, R$ with
+$0 < \varepsilon < \min\bigl(\frac{t}{2}, \frac{1 - t}{2}, \frac{1}{4}\bigr)$
+and $R \ge 4$, and let $0 < \delta < \varepsilon$. We decompose the doubly
+indented keyhole domain into seven rectangular contours~\cite{whittaker2021}:
+\begin{enumerate}
+\item In the upper half-plane, Cauchy's theorem for rectangles implies that the
+boundary integrals of $F$ around $[-R, R] \times [\delta, R]$,
+$[-\varepsilon, \varepsilon] \times [\delta, \varepsilon]$, and
+$[1 - \varepsilon, 1 + \varepsilon] \times [\delta, \varepsilon]$ all vanish.
+The symmetric lower half-plane boundary integrals around
+$[-R, R] \times [-R, -\delta]$,
+$[-\varepsilon, \varepsilon] \times [-\varepsilon, -\delta]$, and
+$[1 - \varepsilon, 1 + \varepsilon] \times [-\varepsilon, -\delta]$ also vanish.
+\item On the central rectangle
+$[\varepsilon, 1 - \varepsilon] \times [-\delta, \delta] \subset \Omega_t \cup \{t\}$
+enclosing the simple pole $z = t$, decomposing
+$F(z) = f_\alpha(t)(z - t)^{-1} + \frac{f_\alpha(z) - f_\alpha(t)}{z - t}$ with
+the second summand continuous on the rectangle and holomorphic off $z = t$,
+Cauchy's integral formula gives
+\[
+  \oint_{\partial([\varepsilon, 1 - \varepsilon] \times [-\delta, \delta])} F(z)\,dz
+  = 2\pi i\,t^{-1}(-\log t)^{\alpha - 1}.
+\]
+\item Taking the signed combination of these seven rectangular integrals
+cancels all shared horizontal edges on
+$[\varepsilon, 1 - \varepsilon] \times \{\pm\delta\}$,
+$[-\varepsilon, \varepsilon] \times \{\pm\delta\}$, and
+$[1 - \varepsilon, 1 + \varepsilon] \times \{\pm\delta\}$, leaving the slit
+differences along $[-R, -\varepsilon] \times \{\pm\delta\}$ and
+$[1 + \varepsilon, R] \times \{\pm\delta\}$ balanced against the excised outer
+perimeter $\partial([-R, R]^2) \setminus \{|\impart\,z| < \delta\}$, the two
+excised small box perimeters around $0$ and $1$, and the four vertical segments
+of length $2\delta$ at $\repart\,z = \pm\varepsilon$ and
+$\repart\,z = 1 \pm \varepsilon$.
+\end{enumerate}
+
+Let $\delta \to 0^+$ with $\varepsilon$ and $R$ held fixed:
+\begin{itemize}
+\item \emph{Negative cut $[-R, -\varepsilon]$.} For $r \in [\varepsilon, R]$
+and $\delta \to 0^+$, $-\log(-r \pm i\delta) \to -\log r \mp i\pi$. Writing
+$w = -\log r + i\pi$, we have $|w| = \sqrt{\log^2 r + \pi^2}$,
+$\impart\,w = \pi > 0$, and principal argument
+$\arg w = \vartheta(r) = \frac{\pi}{2} + \arctan\frac{\log r}{\pi} \in (0, \pi)$
+(verified on the three regimes $r < 1$, $r = 1$, and $r > 1$). Consequently,
+$w^{\alpha - 1} - \overline{w}^{\alpha - 1} = 2i\,\impart(w^{\alpha - 1}) = -2i\,|w|^{\alpha - 1}\sin((1 - \alpha)\vartheta(r))$,
+since $\arg(w^{\alpha - 1}) = -(1 - \alpha)\vartheta(r)$. Combining this with
+$\frac{1}{(-r)(-r - t)} = \frac{1}{r(t + r)}$, dominated convergence on
+$[\varepsilon, R]$ yields
+\[
+  \lim_{\delta \to 0^+} \int_{-R}^{-\varepsilon}
+    \bigl(F(x - i\delta) - F(x + i\delta)\bigr)\,dx
+  = -2\pi i \int_\varepsilon^R \frac{\sigma_\alpha^+(r)}{t + r}\,dr.
+\]
+\item \emph{Positive cut $[1 + \varepsilon, R]$.} For
+$x = 1 + r \in [1 + \varepsilon, R]$ and $\delta \to 0^+$,
+$-\log(x \pm i\delta) \to -\log(1 + r) \mp i 0^+$ with $-\log(1 + r) < 0$, so
+the limiting arguments are $\mp\pi$ and
+\[
+  (-\log(x - i\delta))^{\alpha - 1} - (-\log(x + i\delta))^{\alpha - 1}
+  \to 2i\sin(\pi\alpha)\bigl(\log(1 + r)\bigr)^{\alpha - 1}.
+\]
+Dividing by $x(x - t) = (1 + r)(1 + r - t)$ and applying dominated convergence
+gives
+\[
+  \lim_{\delta \to 0^+} \int_{1 + \varepsilon}^R
+    \bigl(F(x - i\delta) - F(x + i\delta)\bigr)\,dx
+  = -2\pi i \int_\varepsilon^{R - 1} \frac{\sigma_\alpha^-(r)}{1 + r - t}\,dr.
+\]
+\item \emph{Box perimeters and connectors.} On $\max(|x|, |y|) = \varepsilon$
+($y \neq 0$), we have $\varepsilon \le |z| \le 2\varepsilon < \frac{1}{2}$,
+$|z - t| \ge \frac{t}{2}$, and $|\log|z|| \ge |\log(2\varepsilon)|$, so
+by~\eqref{eq:Fmod} $|F(z)| \le \frac{2|\log(2\varepsilon)|^{\alpha - 1}}{\varepsilon t}$
+and the perimeter $8\varepsilon$ contributes at most
+$\frac{16}{t}|\log(2\varepsilon)|^{\alpha - 1}$. On
+$\max(|x - 1|, |y|) = \varepsilon$ ($y \neq 0$), $|z| \ge \frac{3}{4}$,
+$|z - t| \ge \frac{1 - t}{2}$, and $|-\log z| \ge \frac{\varepsilon}{2}$ (from
+$|\log|z|| \ge \frac{\varepsilon}{2}$ when $|x - 1| = \varepsilon$ and
+$|\arg z| \ge \frac{\varepsilon}{2}$ when $|y| = \varepsilon$), so the
+perimeter $8\varepsilon$ contributes at most $C(t)\,\varepsilon^\alpha$. On
+$\max(|x|, |y|) = R$ ($y \neq 0$), $|z| \ge R$, $|z - t| \ge R - 1$, and
+$|\log|z|| \ge \log R$, so the perimeter $8R$ contributes at most
+$16(\log R)^{\alpha - 1}(R - 1)^{-1}$. The four connectors contribute
+$O_\varepsilon(\delta) \to 0$ as $\delta \to 0^+$.
+\end{itemize}
+
+Dividing by $2\pi$ after sending $\delta \to 0^+$ produces the cutoff bound
+\begin{equation}\label{eq:cutoff}
+\begin{aligned}
+  \left|t^{-1}(-\log t)^{\alpha - 1}
+    - \int_\varepsilon^R \frac{\sigma_\alpha^+(r)}{t + r}\,dr
+    - \int_\varepsilon^{R - 1} \frac{\sigma_\alpha^-(r)}{1 + r - t}\,dr\right|
+  &\le C_1(t)\bigl(|\log(2\varepsilon)|^{\alpha - 1} + \varepsilon^\alpha \\
+  &\qquad + (\log R)^{\alpha - 1}(R - 1)^{-1}\bigr).
+\end{aligned}
+\end{equation}
+Because $\sigma_\alpha^+ > 0$, $\sigma_\alpha^- > 0$, and $\alpha \in (0, 1)$,
+the right-hand side of~\eqref{eq:cutoff} stays bounded for small $\varepsilon$
+and large $R$, so monotone convergence yields integrability of
+$\frac{\sigma_\alpha^+(r)}{t + r}$ and $\frac{\sigma_\alpha^-(r)}{1 + r - t}$
+on $(0, \infty)$; sending $\varepsilon \to 0^+$ and $R \to \infty$ (as
+$\alpha - 1 < 0 < \alpha$) proves~\eqref{eq:dblstieltjes}.
+\end{proof}
+
+\subsection{Hyperbolic integration by parts and proof of Theorem~\texorpdfstring{\ref{thm:spectral}}{1.1}(b)--(c)}\label{subsec:pf1bc}
+
+Substitute~\eqref{eq:dblstieltjes} into~\eqref{eq:logform}, multiply by
+$\Phi_{m, m}(t)$, and interchange the order of integration on
+$(0, 1) \times (0, \infty)$. To verify joint integrability, note
+by~\eqref{eq:Phibd} that
+$\int_0^1 \frac{|\Phi_{m, m}(t)|}{t + r}\,dt \le C_m \int_0^1 \frac{\sqrt{t}}{t + r}\,dt$,
+which is at most $2 C_m$ for $r \in (0, 1]$ (where
+$\int_0^1 \sigma_\alpha^+(r)\,dr < \infty$ since
+$\int_0^{1/2} r^{-1}|\log r|^{\alpha - 1}\,dr = \alpha^{-1}(\log 2)^\alpha < \infty$)
+and at most $C_m r^{-1}$ for $r > 1$ (where
+$\int_1^\infty r^{-1}\sigma_\alpha^+(r)\,dr \le \int_1^\infty r^{-2}\pi^{\alpha - 2}\,dr < \infty$).
+Analogously,
+$\int_0^1 \frac{|\Phi_{m, m}(t)|}{1 + r - t}\,dt \le C_m \int_0^1 \frac{\sqrt{1 - t}}{1 - t + r}\,dt$
+is at most $2 C_m$ on $(0, 1]$ (where
+$\sigma_\alpha^-(r) = O(r^{\alpha - 1}) \in L^1(0, 1)$ since $\alpha > 0$) and
+at most $C_m r^{-1}$ on $(1, \infty)$ (where
+$r^{-1}\sigma_\alpha^-(r) = O(r^{-2}) \in L^1(1, \infty)$). Evaluating the
+inner $t$-integrals by~\eqref{eq:cauchyibp} and Lemma~\ref{lem:poisson} cancels
+$\sqrt{\pi}\,\Gamma(m + 3/2)$ and reduces $\frac{m!}{(m + 1)!}$ to
+$\frac{1}{m + 1}$, yielding for every $m \ge 0$:
+\begin{equation}\label{eq:rint}
+  (-1)^{m+1} M_{m+1}(\alpha)
+  = -\frac{2^{-\alpha}\Gamma(1-\alpha)}{m + 1}
+    \int_0^\infty \bigl(\sqrt{1 + r} - \sqrt{r}\bigr)^{2m + 2}
+      \bigl(\sigma_\alpha^+(r) + (-1)^m \sigma_\alpha^-(r)\bigr)\,dr.
+\end{equation}
+
+Make the hyperbolic substitution $r = \sinh^2 u$ ($u \in (0, \infty)$), a
+smooth strictly increasing diffeomorphism $(0, \infty) \to (0, \infty)$ with
+\begin{equation}\label{eq:hyp}
+  1 + r = \cosh^2 u, \qquad
+  dr = 2\sinh u\cosh u\,du, \qquad
+  \sqrt{1 + r} - \sqrt{r} = \cosh u - \sinh u = e^{-u}.
+\end{equation}
+Thus $(\sqrt{1 + r} - \sqrt{r})^{2m + 2} = e^{-2ku}$ for $k = m + 1$. Since
+$\log r = 2\log\sinh u$ and $\log(1 + r) = 2\log\cosh u$,
+comparing~\eqref{eq:Rtheta}--\eqref{eq:Hpm} with~\eqref{eq:sigmapm} gives the
+exact derivative relations on $(0, \infty)$:
+\begin{equation}\label{eq:Hderiv}
+  \frac{d}{du} H_\alpha^+(u)
+  = \pi\alpha\,(2\sinh u\cosh u)\,\sigma_\alpha^+(\sinh^2 u),
+  \quad
+  \frac{d}{du} H_\alpha^-(u)
+  = \pi\alpha\,(2\sinh u\cosh u)\,\sigma_\alpha^-(\sinh^2 u).
+\end{equation}
+Indeed, for $H_\alpha^-$, the derivative of $(2\log\cosh u)^\alpha$ equals
+\[
+  \alpha(2\log\cosh u)^{\alpha - 1}\,\frac{2\sinh u}{\cosh u}
+  = \alpha(2\sinh u\cosh u)\,\frac{(\log\cosh^2 u)^{\alpha - 1}}{\cosh^2 u},
+\]
+and multiplying by $\sin(\pi\alpha)$ gives the second formula
+in~\eqref{eq:Hderiv}. For $H_\alpha^+$, set $x(u) = 2\log\sinh u$, so
+$x'(u) = \frac{2\sinh u\cosh u}{\sinh^2 u}$, $R = \sqrt{x^2 + \pi^2}$,
+$\theta = \frac{\pi}{2} + \arctan(x/\pi)$, $\sin\theta = \pi/R$,
+$\cos\theta = -x/R$, $R' = -(\cos\theta) x'$, and
+$\theta' = (\sin\theta / R) x'$; hence
+\begin{align*}
+  \frac{d}{du}\bigl[R^\alpha \sin(\alpha\theta)\bigr]
+  &= \alpha R^{\alpha - 1}
+     \bigl(-\cos\theta\sin(\alpha\theta) + \sin\theta\cos(\alpha\theta)\bigr) x'(u) \\
+  &= \alpha R^{\alpha - 1}\sin((1 - \alpha)\theta)\,
+     \frac{2\sinh u\cosh u}{\sinh^2 u}
+   = \pi\alpha\,(2\sinh u\cosh u)\,\sigma_\alpha^+(\sinh^2 u).
+\end{align*}
+
+We record the boundary limits and linear growth bounds of $H_\alpha^\pm(u)$:
+\begin{itemize}
+\item As $u \to 0^+$, $\log\cosh u \to 0$ and $\alpha > 0$, so
+$H_\alpha^-(u) \to 0$. For $H_\alpha^+(u)$, $s(u) := -2\log\sinh u \to +\infty$,
+$R(u) = \sqrt{s^2 + \pi^2} \le 2s$ for $s \ge \pi$, and
+$\theta(u) = \arctan(\pi/s) \le \pi/s$, so
+$0 < H_\alpha^+(u) \le (2s)^\alpha (\alpha\pi/s) = 2^\alpha \pi\alpha\,s^{\alpha - 1} \to 0$
+since $\alpha < 1$.
+\item For all $u > 0$,
+\begin{equation}\label{eq:sublin}
+  0 < H_\alpha^+(u) \le 9 + 2u,
+  \qquad
+  0 < H_\alpha^-(u) \le 1 + 2u.
+\end{equation}
+Indeed, $\cosh u \le e^u$ gives $0 < 2\log\cosh u \le 2u$, whence
+$(2\log\cosh u)^\alpha \le 1 + 2u$ and $H_\alpha^-(u) \le 1 + 2u$. For
+$H_\alpha^+(u)$, if $x = 2\log\sinh u \le -\pi$ then $s = -x \ge \pi$ gives
+$H_\alpha^+(u) \le (2s)^\alpha (\pi/s) \le 2\pi < 9$; if $x > -\pi$, then
+$x \le 2u$ gives $|x| \le \pi + 2u$ and $1 \le R(u) \le |x| + \pi < 9 + 2u$, so
+$H_\alpha^+(u) \le R(u)^\alpha \le R(u) < 9 + 2u$.
+\end{itemize}
+
+By~\eqref{eq:sublin}, for every $\lambda > 0$ both $e^{-\lambda u} H_\alpha^\pm(u)$
+belong to $L^1(0, \infty)$, while $e^{-\lambda u} H_\alpha^\pm(u) \to 0$ as
+$u \to 0^+$ and as $u \to \infty$. Integrating by parts on $(0, \infty)$ at
+$\lambda = 2k$ via~\eqref{eq:Hderiv} gives
+\[
+  \int_0^\infty e^{-2ku}\,(2\sinh u\cosh u)\,\sigma_\alpha^\pm(\sinh^2 u)\,du
+  = \frac{2k}{\pi\alpha} \int_0^\infty e^{-2ku} H_\alpha^\pm(u)\,du.
+\]
+Inserting this into~\eqref{eq:rint} cancels $k = m + 1$, turns $2\cdot 2^{-\alpha}$
+into $2^{1-\alpha}$, and proves~\eqref{eq:laplace} and~\eqref{eq:parity}.
+
+For Theorem~\ref{thm:spectral}(c), at $k = 2n + 1$ ($n \ge 0$), both the
+positive integrand $e^{-(4n+2)u}(H_\alpha^+(u) + H_\alpha^-(u))$ and the
+prefactor $\frac{2^{1-\alpha}\Gamma(1-\alpha)}{\pi\alpha}$ in~\eqref{eq:parity}
+are strictly positive on $(0, \infty)$, giving $M_{2n+1}(\alpha) > 0$ and
+$(-1)^{2n+1} M_{2n+1}(\alpha) < 0$. Whenever $0 \le n < m$, one has
+$e^{-(4n+2)u} - e^{-(4m+2)u} > 0$ for all $u > 0$, so
+$M_{2n+1}(\alpha) - M_{2m+1}(\alpha) > 0$. This completes the proof of
+Theorem~\ref{thm:spectral}. \qed
+
+\section{Half-angle monotonicity, single-crossing, and proof of Theorems~\texorpdfstring{\ref{thm:crossing}--\ref{thm:main}}{1.2--1.3}}\label{sec:crossing}
+
+\subsection{Reparametrization on \texorpdfstring{$\R$}{R} and the half-angle product \texorpdfstring{$W(x)$}{W(x)}}\label{subsec:Wx}
+
+The substitution $u \mapsto x = 2\log\sinh u$ defines a strictly increasing
+smooth bijection $(0, \infty) \to \R$, with inverse
+$u = \log(e^{x/2} + \sqrt{e^x + 1})$ and identity
+$1 + e^x = 1 + \sinh^2 u = \cosh^2 u$, whence $\log(1 + e^x) = 2\log\cosh u$.
+For $x \in \R$, set
+\begin{equation}\label{eq:rtheta}
+  r(x) := \sqrt{\pi^2 + x^2},
+  \qquad
+  \vartheta(x) := \frac{\pi}{2} + \arctan\frac{x}{\pi} \in (0, \pi),
+\end{equation}
+\begin{equation}\label{eq:gAW}
+  g(x) := (1 + e^{-x})\log(1 + e^x), \quad
+  A(x) := \frac{1}{\pi}\left(\frac{\pi^2 + x^2}{g(x)} - x\right), \quad
+  W(x) := \frac{r(x) + x}{\pi}\,A(x).
+\end{equation}
+Then $g(x) > 0$, $g'(x) = 1 - e^{-x}\log(1 + e^x) > 0$ (since
+$\log(1 + e^x) < e^x$), $r(x) > |x|$ (so $r(x) \pm x > 0$),
+$\sin\vartheta(x) = \frac{\pi}{r(x)}$, $\cos\vartheta(x) = -\frac{x}{r(x)}$,
+and therefore
+\begin{equation}\label{eq:halfang}
+  \tan\frac{\vartheta(x)}{2}
+  = \frac{1 - \cos\vartheta(x)}{\sin\vartheta(x)}
+  = \frac{r(x) + x}{\pi},
+  \qquad
+  W(x) = \tan\frac{\vartheta(x)}{2}\,A(x).
+\end{equation}
+For $\alpha \in (0, 1)$ and $x \in \R$, define the normalized logarithmic
+spectral ratio
+\begin{equation}\label{eq:Lalpha}
+  L_\alpha(x)
+  := \frac{1}{\alpha}\log\left(\frac{\sin(\alpha\vartheta(x))}{\sin(\pi\alpha)}\right)
+   + \log r(x) - \log\log(1 + e^x).
+\end{equation}
+At $x = 2\log\sinh u$ ($u > 0$), exponentiating $\alpha L_\alpha(x)$ yields
+\begin{equation}\label{eq:Hratio}
+  H_\alpha^+(u) = H_\alpha^-(u)\,e^{\alpha L_\alpha(2\log\sinh u)},
+\end{equation}
+so because $H_\alpha^-(u) > 0$ and $\alpha > 0$, the sign of $D_\alpha(u)$
+coincides with the sign of $L_\alpha(2\log\sinh u)$. Differentiating~\eqref{eq:Lalpha}
+using $\vartheta'(x) = \frac{\pi}{\pi^2 + x^2}$,
+$\frac{d}{dx}\log r(x) = \frac{x}{\pi^2 + x^2}$, and
+$\frac{d}{dx}\log\log(1 + e^x) = \frac{1}{g(x)}$ gives
+\begin{equation}\label{eq:Lderiv}
+  L_\alpha'(x)
+  = \frac{\pi}{\pi^2 + x^2}\bigl(\cot(\alpha\vartheta(x)) - A(x)\bigr),
+  \qquad
+  \lim_{x \to +\infty} L_\alpha(x) = 0,
+\end{equation}
+the limit holding since $\vartheta(x) \to \pi$ and
+$\frac{r(x)}{\log(1 + e^x)} = \frac{r(x)/x}{1 + x^{-1}\log(1 + e^{-x})} \to 1$.
+
+The key analytic input for the single-crossing dichotomy is that the
+parameter-free function $W(x)$ is strictly decreasing on $\R$ with limit $2$ at
+$+\infty$.
+
+\begin{proposition}[Global strict decrease of the half-angle product]\label{prop:Wmono}
+For $x \in \R$, define
+\begin{equation}\label{eq:Nx}
+  N(x) := (r(x) + x) g(x)^2 - r(x)(r(x) + 2x) g(x) + r(x)^3 g'(x).
+\end{equation}
+Then for every $x \in \R$,
+\begin{equation}\label{eq:Wderiv}
+  W'(x) = -\frac{(r(x) + x)\,N(x)}{\pi^2\,r(x)\,g(x)^2},
+  \qquad
+  N(x) > 0,
+\end{equation}
+so $W$ is strictly decreasing on $\R$. Moreover,
+$\lim_{x \to +\infty} W(x) = 2$, and hence $W(x) > 2$ and $A(x) > 0$ for every
+$x \in \R$.
+\end{proposition}
+
+\begin{proof}
+Differentiating $W(x) = \pi^{-2}(r + x)(r^2/g - x)$ with $r' = x/r$ (hence
+$(r + x)' = (r + x)/r$) and $(r^2/g - x)' = (2xg - r^2 g' - g^2)/g^2$ yields
+\begin{align*}
+  \pi^2 W'(x)
+  &= \frac{r + x}{r}\,\frac{r^2 g - x g^2}{g^2}
+   + (r + x)\,\frac{2x g - r^2 g' - g^2}{g^2} \\
+  &= \frac{r + x}{r g^2}\bigl(r(r + 2x) g - r^3 g' - (r + x) g^2\bigr)
+   = -\frac{(r + x) N(x)}{r g^2},
+\end{align*}
+which gives the derivative formula in~\eqref{eq:Wderiv}.
+
+For $x \ge 0$, write $w := e^{-x} \in (0, 1]$ and $h(x) := g(x) - x$. Since
+$\log(1 + e^x) = x + \log(1 + w)$, we have
+$h(x) = xw + (1 + w)\log(1 + w) > 0$ and $g'(x) = 1 - w(x + \log(1 + w))$.
+Substituting $g = x + h$ into~\eqref{eq:Nx} and using $r^2 - x^2 = \pi^2$
+(so $(r - x)(r^2 - x^2) = \frac{\pi^4}{r + x}$ and
+$2x(r + x) - r(r + 2x) = x^2 - \pi^2$) yields
+\begin{equation}\label{eq:Ndec}
+  N(x)
+  = \frac{\pi^4}{r + x} + (x^2 - \pi^2) h + (r + x) h^2
+  - r^3 w\bigl(x + \log(1 + w)\bigr),
+\end{equation}
+and completing the square in $h$ turns~\eqref{eq:Ndec} into
+\begin{equation}\label{eq:Nsq}
+  N(x)
+  = \frac{3\pi^4 + 2\pi^2 x^2 - x^4}{4(r + x)}
+  + (r + x)\left(h - \frac{\pi^2 - x^2}{2(r + x)}\right)^2
+  - r^3 w\bigl(x + \log(1 + w)\bigr).
+\end{equation}
+On $[0, 7/2]$, dropping the nonnegative square term in~\eqref{eq:Nsq} suffices,
+so no lower bound on $h(x)$ is needed for $x \ge 0$.
+
+We use four elementary inequalities, each verified by differentiation from $0$:
+\begin{itemize}
+\item for all $u \ge 0$,
+$\frac{2u}{2 + u} \le \log(1 + u) \le \frac{u(6 + u)}{6 + 4u}$, with
+derivatives $\frac{u^2}{(1+u)(2+u)^2} \ge 0$ and
+$\frac{u^3}{(1+u)(6+4u)^2} \ge 0$;
+\item for all $u \in [0, 1]$, $\log(1 + u) \le \frac{7u}{7 + 3u}$, since
+$\frac{d}{du}\bigl(\frac{7u}{7+3u} - \log(1 + u)\bigr) = \frac{u(7 - 9u)}{(1+u)(7+3u)^2}$
+switches once from nonnegative on $[0, 7/9]$ to nonpositive on $[7/9, 1]$, and
+$\frac{7}{10} - \log 2 > 0$;
+\item for all $s \ge 0$,
+$\frac{6 - 2s}{6 + 4s + s^2} \le e^{-s} \le \frac{6 - 4s + s^2}{6 + 2s}$, as
+$F(s) = 6 + 4s + s^2 - e^s(6 - 2s)$ has $F(0) = F'(0) = F''(0) = 0$ and
+$F'''(s) = 2s e^s \ge 0$, while $G(s) = e^s(6 - 4s + s^2) - (6 + 2s)$ has
+$G(0) = G'(0) = 0$ and $G''(s) = s^2 e^s \ge 0$;
+\item for all $s \ge 0$,
+$T_5(s) := 1 + s + \frac{s^2}{2} + \frac{s^3}{6} + \frac{s^4}{24} + \frac{s^5}{120} \le e^s$,
+together with $\frac{3141}{1000} < \pi < \frac{1571}{500}$ and
+$\frac{271828}{100000} < e$.
+\end{itemize}
+
+We verify $N(x) > 0$ on five exhaustive intervals partitioning $\R$:
+\begin{enumerate}
+\item \emph{Region $x \le -15/8$.} Here
+$3x^2 \ge \frac{675}{64} > \bigl(\frac{1571}{500}\bigr)^2 > \pi^2$, so
+$r^2 = \pi^2 + x^2 < 4x^2$ and $r + 2x < 0$. All three summands $(r + x)g^2$,
+$-r(r + 2x)g$, and $r^3 g'$ in~\eqref{eq:Nx} are strictly positive, so
+$N(x) > 0$.
+\item \emph{Region $-15/8 < x < 0$.} Put $s = -x \in (0, 15/8)$ and
+$w = e^{-s} \in (0, 1)$. If $r \le 2s$, then $-r(r + 2x)g = r(2s - r)g \ge 0$
+and $N(x) > 0$. Assume $r > 2s$. Squaring shows
+$r_\ell(s) := \frac{3141}{1000} + \frac{7}{50} s^2 \le r \le \frac{1571}{500} + \frac{4}{25} s^2 =: r_h(s)$
+on $(0, 15/8)$, with $r_\ell(s) > s$ and $r_h(s) > 2s$. Writing
+$g(-s) = \frac{1 + w}{w}\log(1 + w)$ and $g'(-s) = 1 - \frac{\log(1 + w)}{w}$,
+the Pad\'{e} bounds and monotonicity in $w$ give
+$g(-s) \ge \frac{2(1 + w_\ell)}{2 + w_\ell}$,
+$g(-s) \le \frac{(1 + w_h)(6 + w_h)}{6 + 4 w_h}$, and
+$g'(-s) \ge \frac{3 w_\ell}{6 + 4 w_\ell}$, where
+$w_\ell(s) = \frac{6 - 2s}{6 + 4s + s^2} > 0$ and
+$w_h(s) = \frac{6 - 4s + s^2}{6 + 2s} > 0$. Clearing the positive denominators
+produces a degree-$14$ polynomial $P_B(s)$ such that under the M\"{o}bius
+substitution $s = \frac{(15/8)t}{1 + t}$ ($t = \frac{s}{15/8 - s} > 0$), all
+$15$ coefficients of $(1 + t)^{14} P_B\bigl(\frac{(15/8)t}{1 + t}\bigr)$ are
+strictly positive rationals; thus $N(x) > 0$.
+\item \emph{Region $0 \le x < 3/2$.} Dropping the square term in~\eqref{eq:Nsq}
+with $p_\ell = \frac{3141}{1000}$,
+$r_h(x) = \frac{1571}{500} + \frac{4}{25} x^2 \ge r$, and
+$E_1(x) = T_5(x) \le e^x$ (so $w \le 1/E_1$ and
+$\log(1 + w) \le \frac{7}{7 E_1 + 3}$) gives
+\[
+  N(x)
+  \ge \frac{3 p_\ell^4 + 2 p_\ell^2 x^2 - x^4}{4(r_h + x)}
+    - \frac{r_h^3\bigl(x(7 E_1 + 3) + 7\bigr)}{E_1(7 E_1 + 3)}.
+\]
+Under $x = \frac{(3/2)t}{1 + t}$ ($t \ge 0$), clearing denominators and
+multiplying by $(1 + t)^{14}$ yields a degree-$14$ polynomial in $t$ with all
+$15$ rational coefficients strictly positive, so $N(x) > 0$.
+\item \emph{Region $3/2 \le x < 7/2$.} Set $x = \frac{3}{2} + s$ with
+$s \in [0, 2)$ and $s = \frac{2t}{1 + t}$ ($t = \frac{s}{2 - s} \ge 0$). Put
+$r_h(s) := \frac{1741}{500} + \frac{431}{1000} s + \frac{29}{250} s^2 - \frac{1}{100} s^3 > 0$
+(satisfying $r \le r_h(s)$, since
+$(1 + t)^6(r_h^2 - (1571/500)^2 - (3/2 + s)^2)$ has all $7$ rational
+coefficients strictly positive) and
+$E_2(s) := \frac{112}{25} T_5(s) \le e^{3/2} e^s = e^x$ (since
+$(112/25)^2 < (271828/100000)^3 < e^3$). Applying the same lower bound
+from~\eqref{eq:Nsq} and multiplying the cleared-denominator numerator by
+$(1 + t)^{18}$ gives a degree-$18$ polynomial in $t$ with all $19$ rational
+coefficients strictly positive, so $N(x) > 0$.
+\item \emph{Region $x \ge 7/2$.} Put $t = x - \frac{7}{2} \ge 0$. Since
+$x > \frac{1571}{500} > \pi$, both $(x^2 - \pi^2)h$ and $(r + x)h^2$
+in~\eqref{eq:Ndec} are positive, giving
+$N(x) > \frac{\pi^4}{r + x} - r^3 e^{-x}(x + \log(1 + e^{-x}))$. Because
+$\pi^2 < \frac{247}{25}$, expansion in $t \ge 0$ shows
+$(x(x^2 + 7))^2 - (\frac{247}{25} + x^2)(x^2 + 2)^2 > 0$, whence
+$r \le \frac{x(x^2 + 7)}{x^2 + 2}$ and
+$r + x \le \frac{x(2x^2 + 9)}{x^2 + 2}$. Using $\pi^4 > \frac{973}{10}$,
+$e^{7/2} > 33$ (from $33^2 < (271828/100000)^7 < e^7$),
+$e^x \ge 33 T_5(t)$, and $\log(1 + e^{-x}) \le e^{-x} \le \frac{1}{33}$, the
+polynomial
+$33 \cdot \frac{973}{10}(x^2 + 2)^4 T_5(t) - (x(x^2 + 7))^3 x(2x^2 + 9)(x + \frac{1}{33})$
+has degree $13$ in $t$ with all $14$ rational coefficients strictly positive,
+so $N(x) > 0$.
+\end{enumerate}
+
+Therefore $N(x) > 0$ and $W'(x) < 0$ for all $x \in \R$. For $x > 0$, writing
+$g(x) = x + h(x)$ gives $\frac{\pi^2 + x^2}{g(x)} - x = \frac{\pi^2 - x h(x)}{g(x)}$,
+with $0 < x h(x) = x^2 e^{-x} + x(1 + e^{-x})\log(1 + e^{-x}) \le (x^2 + 2x)e^{-x} \to 0$
+as $x \to +\infty$; thus $g(x)/x \to 1$, $(r(x) + x)/x \to 2$, and
+\[
+  W(x)
+  = \left(\frac{r(x)}{x} + 1\right)\frac{\pi^2 - x h(x)}{\pi^2}
+    \left(\frac{g(x)}{x}\right)^{-1}
+  \to 2 \qquad (x \to +\infty).
+\]
+Strict decrease forces $W(x) > 2$ and
+$A(x) = \frac{\pi}{r(x) + x} W(x) > 0$ for all $x \in \R$ (at $x = 0$,
+$W(0) = \frac{\pi}{2\log 2} \approx 2.2661800709$).
+\end{proof}
+
+\subsection{Proof of Theorems~\texorpdfstring{\ref{thm:crossing} and \ref{thm:main}}{1.2 and 1.3}}\label{subsec:pf123}
+
+\begin{proof}[Proof of Theorem~\ref{thm:crossing}\textup{(a)}]
+Assume $\frac{1}{2} \le \alpha < 1$. For every $x \in \R$,
+$0 < \frac{\vartheta(x)}{2} \le \alpha\vartheta(x) < \pi$, so
+$\cot(\alpha\vartheta(x)) \le \cot\frac{\vartheta(x)}{2}$.
+By~\eqref{eq:halfang} and Proposition~\ref{prop:Wmono},
+\[
+  \cot(\alpha\vartheta(x))
+  \le \frac{1}{\tan(\vartheta(x)/2)}
+  = \frac{A(x)}{W(x)} < \frac{A(x)}{2} < A(x),
+\]
+since $A(x) > 0$ and $W(x) > 2$. By~\eqref{eq:Lderiv}, $L_\alpha'(x) < 0$ on
+$\R$ and $\lim_{x \to +\infty} L_\alpha(x) = 0$, so $L_\alpha(x) > 0$ for all
+$x \in \R$. By~\eqref{eq:Hratio}, $D_\alpha(u) > 0$ for all $u > 0$; hence
+$J_\alpha(\lambda) > 0$ for all $\lambda > 0$, and $M_{2n}(\alpha) < 0$ for all
+$n \ge 1$ by~\eqref{eq:parity}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:crossing}\textup{(b)}]
+Assume $0 < \alpha < \frac{1}{2}$. Then
+$0 < \alpha\vartheta(x) < \frac{\pi}{2}$ on $\R$, so $\tan(\alpha\vartheta(x)) > 0$
+and $P_\alpha(x) := \tan(\alpha\vartheta(x))\,A(x)$ is smooth and strictly
+positive on $\R$, with
+\begin{equation}\label{eq:LfromP}
+  L_\alpha'(x)
+  = \frac{\pi}{(\pi^2 + x^2)\tan(\alpha\vartheta(x))}\bigl(1 - P_\alpha(x)\bigr).
+\end{equation}
+By~\eqref{eq:halfang},
+$\log P_\alpha(x) = \log W(x) + \log\tan(\alpha\vartheta(x)) - \log\tan\frac{\vartheta(x)}{2}$.
+Using $\frac{d}{dy}\log\tan y = \frac{2}{\sin(2y)}$, differentiation gives
+\begin{equation}\label{eq:Plogd}
+  \frac{P_\alpha'(x)}{P_\alpha(x)}
+  = \frac{W'(x)}{W(x)}
+  + \frac{\pi}{\pi^2 + x^2}
+    \left(\frac{2\alpha}{\sin(2\alpha\vartheta(x))} - \frac{1}{\sin\vartheta(x)}\right).
+\end{equation}
+The function $y \mapsto y/\sin y$ is strictly increasing on $(0, \pi)$, as its
+derivative $\frac{\sin y - y\cos y}{\sin^2 y}$ is strictly positive on
+$(0, \pi/2)$ (since $(\sin y - y\cos y)' = y\sin y > 0$) and on $[\pi/2, \pi)$
+(since $\sin y > 0$ and $\cos y \le 0$). Because
+$0 < 2\alpha\vartheta(x) < \vartheta(x) < \pi$, we have
+$\frac{2\alpha\vartheta(x)}{\sin(2\alpha\vartheta(x))} < \frac{\vartheta(x)}{\sin\vartheta(x)}$,
+so the second term in~\eqref{eq:Plogd} is strictly negative. Together with
+$W'(x) < 0 < W(x)$ from Proposition~\ref{prop:Wmono}, this yields
+$P_\alpha'(x) < 0$ on $\R$.
+
+As $x \to +\infty$, $\tan(\alpha\vartheta(x)) \to \tan(\pi\alpha) \in (0, \infty)$
+while $A(x) = \frac{\pi}{r(x) + x} W(x) \to 0$, so $P_\alpha(x) \to 0 < 1$. For
+$s \ge \pi$, $\vartheta(-s) = \arctan(\pi/s) \ge \frac{\pi}{2s}$ (since
+$\frac{d}{dy}(\arctan y - y/2) = \frac{1 - y^2}{2(1 + y^2)} \ge 0$ on $[0, 1]$),
+$\tan(\alpha\vartheta(-s)) \ge \alpha\vartheta(-s) \ge \frac{\alpha\pi}{2s}$,
+and $g(-s) = (1 + e^s)\log(1 + e^{-s}) \le (1 + e^s)e^{-s} \le 2$, so
+$A(-s) \ge \frac{s^2/2 + s}{\pi}$ and
+$P_\alpha(-s) \ge \frac{\alpha s}{4} + \frac{\alpha}{2} > 1$ at
+$s = \max(\pi, 4/\alpha)$. Hence there is $x_1 \in \R$ with $P_\alpha(x_1) = 1$.
+By~\eqref{eq:LfromP} and strict decrease of $P_\alpha$, $L_\alpha$ is strictly
+decreasing on $(-\infty, x_1]$ and strictly increasing on $[x_1, \infty)$; as
+$\lim_{x \to +\infty} L_\alpha(x) = 0$, we have $L_\alpha(x) < 0$ for all
+$x \ge x_1$. Conversely, for $s \ge \pi$, Jordan's inequality
+$\sin y \ge \frac{2}{\pi} y$ ($y \in [0, \pi/2]$) gives
+$\sin(\alpha\vartheta(-s)) \ge \frac{\alpha}{s}$, while $r(-s) > s$ and
+$-\log\log(1 + e^{-s}) \ge s$, so
+\[
+  L_\alpha(-s)
+  \ge \frac{1}{\alpha}\log\left(\frac{\alpha}{\sin(\pi\alpha)}\right)
+    - \frac{\log s}{\alpha} + \log s + s
+  \to +\infty \qquad (s \to +\infty).
+\]
+By the intermediate value theorem and strict decrease on $(-\infty, x_1]$,
+there exists a unique $x_0 < x_1$ with $L_\alpha(x_0) = 0$, satisfying
+$L_\alpha > 0$ on $(-\infty, x_0)$ and $L_\alpha < 0$ on $(x_0, \infty)$.
+Setting $u_*(\alpha) := \log(e^{x_0/2} + \sqrt{e^{x_0} + 1}) > 0$ and
+applying~\eqref{eq:Hratio} proves Theorem~\ref{thm:crossing}(b).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:crossing}\textup{(c)}]
+Fix $0 < \alpha < \frac{1}{2}$ and set $u_0 := u_*(\alpha) > 0$.
+By~\eqref{eq:sublin}, $|D_\alpha(u)| \le 10 + 4u$ for all $u > 0$, so
+$J_\alpha(\lambda)$ converges absolutely and defines a continuous function on
+$(0, \infty)$ by dominated convergence. For $0 < \lambda < \mu$,
+\begin{equation}\label{eq:vd}
+  J_\alpha(\mu) - e^{-(\mu - \lambda) u_0} J_\alpha(\lambda)
+  = \int_0^\infty e^{-\lambda u}
+      \bigl(e^{-(\mu - \lambda) u} - e^{-(\mu - \lambda) u_0}\bigr) D_\alpha(u)\,du.
+\end{equation}
+Since $\mu - \lambda > 0$, the factor
+$e^{-(\mu - \lambda) u} - e^{-(\mu - \lambda) u_0}$ is strictly positive on
+$(0, u_0)$ and strictly negative on $(u_0, \infty)$, matching the sign of
+$D_\alpha(u)$ on $(0, \infty) \setminus \{u_0\}$. Thus the integrand
+in~\eqref{eq:vd} is strictly positive on $(0, \infty) \setminus \{u_0\}$,
+proving~\eqref{eq:Jprop}.
+
+To exhibit $\lambda_2 > 0$ with $J_\alpha(\lambda_2) > 0$, set
+$\lambda_2 = 1 + K$ ($K \ge 0$),
+$A_0 := \int_0^{u_0/2} e^{-u} D_\alpha(u)\,du > 0$, and
+$B_0 := \int_0^\infty e^{-u}(10 + 4u)\,du$. Since $D_\alpha \ge 0$ on
+$(0, u_0]$, we have
+$\int_0^{u_0} e^{-\lambda_2 u} D_\alpha(u)\,du \ge e^{-K u_0/2} A_0$ and
+$\bigl|\int_{u_0}^\infty e^{-\lambda_2 u} D_\alpha(u)\,du\bigr| \le e^{-K u_0} B_0$,
+so any $K > \frac{2}{u_0}\log\frac{B_0 + 1}{A_0}$ yields
+$J_\alpha(\lambda_2) > 0$.
+
+To exhibit $\lambda_1 > 0$ with $J_\alpha(\lambda_1) < 0$, note that
+$\cos(\pi\alpha) > 0$. Put
+$X_0 := \max\bigl(\pi, \pi^2\tan(\pi\alpha)\bigr)$ and
+$U := \max(u_0 + 1, X_0/2 + 2)$, so every $u \ge U$ satisfies
+$x = 2\log\sinh u \ge X_0$ (using $\sinh u \ge e^{u - 1}$ for $u \ge 2$). Then
+$\theta(u) = \pi - \arctan(\pi/x)$ with $\arctan(\pi/x) \ge \frac{\pi}{2x}$, so
+$\sin(\alpha\arctan(\pi/x)) \ge \frac{\alpha}{x}$ and
+\[
+  \sin(\alpha\theta(u))
+  = \sin(\pi\alpha)\cos\left(\alpha\arctan\frac{\pi}{x}\right)
+  - \cos(\pi\alpha)\sin\left(\alpha\arctan\frac{\pi}{x}\right)
+  \le \sin(\pi\alpha) - \frac{\alpha\cos(\pi\alpha)}{x}.
+\]
+Also $R(u) = \sqrt{x^2 + \pi^2} \le x + \frac{\pi^2}{2x}$, concavity
+$(1 + w)^\alpha \le 1 + \alpha w$ gives
+$R(u)^\alpha \le x^\alpha + \frac{\alpha\pi^2}{2} x^{\alpha - 2}$, and
+$2\log\cosh u > x$ gives $H_\alpha^-(u) \ge \sin(\pi\alpha) x^\alpha$. Since
+$\pi^2\sin(\pi\alpha)/x \le \cos(\pi\alpha)$ and $x \le 2u$ with
+$\alpha - 1 < 0$, we deduce for all $u \ge U$ that
+\begin{equation}\label{eq:Dtail}
+  -D_\alpha(u)
+  \ge \alpha\cos(\pi\alpha) x^{\alpha - 1}
+    - \frac{\alpha\pi^2\sin(\pi\alpha)}{2} x^{\alpha - 2}
+  \ge \frac{\alpha\cos(\pi\alpha)}{2} x^{\alpha - 1}
+  \ge c_0\,u^{\alpha - 1},
+\end{equation}
+where $c_0 := 2^{\alpha - 2}\alpha\cos(\pi\alpha) > 0$. Hence for
+$\lambda_1 = 1/W$ with $W > U$,
+\[
+  J_\alpha(\lambda_1)
+  \le U(10 + 4U) - e^{-1} c_0 \int_U^W u^{\alpha - 1}\,du
+  = U(10 + 4U) - \frac{e^{-1} c_0}{\alpha}(W^\alpha - U^\alpha) < 0
+\]
+for $W$ sufficiently large. By~\eqref{eq:Jprop}, $\lambda_1 < \lambda_2$; the
+intermediate value theorem supplies $\lambda_*(\alpha) \in (\lambda_1, \lambda_2)$
+with $J_\alpha(\lambda_*(\alpha)) = 0$, and~\eqref{eq:Jprop} gives
+$J_\alpha < 0$ on $(0, \lambda_*(\alpha))$, $J_\alpha > 0$ on
+$(\lambda_*(\alpha), \infty)$, and uniqueness of $\lambda_*(\alpha)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+(a) Let $0 < \alpha < 1$, $1 \le n < m$, and $M_{2n}(\alpha) \le 0$. If
+$\alpha \ge \frac{1}{2}$, then $M_{2m}(\alpha) < 0$ by
+Theorem~\ref{thm:crossing}(a). If $0 < \alpha < \frac{1}{2}$, then
+$J_\alpha(4n) \ge 0$ by~\eqref{eq:parity}, so~\eqref{eq:Jprop} with
+$0 < 4n < 4m$ gives
+$J_\alpha(4m) > e^{-4(m - n)u_*(\alpha)} J_\alpha(4n) \ge 0$, and thus
+$M_{2m}(\alpha) < 0$ by~\eqref{eq:parity}.
+
+(b) Assume $M_2(\alpha) \le 0$ and $k \ge 1$. If $k$ is odd, then
+$(-1)^k M_k(\alpha) < 0$ by Theorem~\ref{thm:spectral}(c); if $k = 2$, then
+$(-1)^2 M_2(\alpha) = M_2(\alpha) \le 0$; if $k = 2m$ with $m \ge 2$, then
+$(-1)^{2m} M_{2m}(\alpha) = M_{2m}(\alpha) < 0$ by part~(a) with $n = 1$.
+\end{proof}
+
+\section{Even-mode thresholds, Gosper certificates, and implication classification}\label{sec:thresholds}
+
+\subsection{Monotonicity in \texorpdfstring{$\alpha$}{alpha} and proof of Theorem~\texorpdfstring{\ref{thm:thresholds}}{1.4}(a)--(b)}\label{subsec:amono}
+
+Factoring out $\sin(\pi\alpha) > 0$, define for $\alpha \in (0, 1)$, $u > 0$,
+and $\lambda > 0$,
+\begin{equation}\label{eq:gK}
+  g_\alpha(u)
+  := R(u)^\alpha\,\frac{\sin(\alpha\theta(u))}{\sin(\pi\alpha)}
+   - \bigl(2\log\cosh u\bigr)^\alpha,
+  \qquad
+  K(\alpha, \lambda) := \int_0^\infty e^{-\lambda u} g_\alpha(u)\,du.
+\end{equation}
+By~\eqref{eq:DJ}, \eqref{eq:parity}, and Euler's reflection formula
+$\Gamma(\alpha)\Gamma(1 - \alpha) = \frac{\pi}{\sin(\pi\alpha)}$,
+\begin{equation}\label{eq:MK}
+  J_\alpha(\lambda) = \sin(\pi\alpha)\,K(\alpha, \lambda),
+  \qquad
+  M_{2n}(\alpha)
+  = -\frac{2^{1-\alpha}}{\alpha\,\Gamma(\alpha)}\,K(\alpha, 4n)
+  \qquad (n \ge 1),
+\end{equation}
+so $M_{2n}(\alpha)$ has sign strictly opposite to $K(\alpha, 4n)$.
+
+\begin{lemma}[Strict $\alpha$-monotonicity on $(0, 1/2{]}$]\label{lem:Kmono}
+For every $\lambda \ge 4$, the map $\alpha \mapsto K(\alpha, \lambda)$ is
+strictly increasing on $(0, 1/2]$, continuous on $(0, 1)$, and satisfies
+\begin{equation}\label{eq:K0}
+  \lim_{\alpha \to 0^+} K(\alpha, \lambda)
+  = \int_0^\infty e^{-\lambda u}\left(\frac{\theta(u)}{\pi} - 1\right) du < 0.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For fixed $u > 0$ and $\alpha \in (0, 1/2)$, set $T(u) := 2\log\cosh u > 0$ and
+compute
+\begin{equation}\label{eq:dgda}
+  \frac{\partial g_\alpha}{\partial\alpha}(u)
+  = R(u)^\alpha\,\frac{\sin(\alpha\theta(u))}{\sin(\pi\alpha)}
+    \bigl(\log R(u) + \theta(u)\cot(\alpha\theta(u)) - \pi\cot(\pi\alpha)\bigr)
+  - T(u)^\alpha \log T(u).
+\end{equation}
+In the first term of~\eqref{eq:dgda}, $R(u) \ge \pi > e$ gives $\log R(u) > 1$
+and $R(u)^\alpha \ge 1$; strict decrease of $s \mapsto s\cot s$ on $(0, \pi)$
+(whose derivative is $\frac{\sin(2s) - 2s}{2\sin^2 s} < 0$) applied to
+$0 < \alpha\theta(u) < \pi\alpha < \pi$ gives
+$\theta(u)\cot(\alpha\theta(u)) - \pi\cot(\pi\alpha) > 0$; and strict increase
+of $s \mapsto s/\sin s$ on $(0, \pi)$ gives
+$\frac{\sin(\alpha\theta(u))}{\sin(\pi\alpha)} > \frac{\theta(u)}{\pi}$. Hence
+the first term exceeds $\theta(u)/\pi > 0$.
+
+For $-T(u)^\alpha \log T(u)$: (i) on $(0, 1]$,
+$T(u) \le 2\log\cosh 1 < 1$ (as $\cosh 1 < 1.544$ and $1.544^2 < e$), so
+$\log T(u) \le 0$ and $\frac{\partial g_\alpha}{\partial\alpha}(u) \ge \frac{\theta(u)}{\pi} > 0$;
+(ii) on $[1/4, 1]$, $\sinh u \ge u \ge \frac{1}{4}$ implies
+$2\log\sinh u \ge -4\log 2 > -\pi$, so $\theta(u) > \frac{\pi}{4}$ and
+$\frac{\partial g_\alpha}{\partial\alpha}(u) \ge \frac{1}{4}$; (iii) on
+$(1, \infty)$, if $T(u) \le 1$ then $T(u)^\alpha \log T(u) \le 0 < 2u - 1$,
+while if $T(u) > 1$ then with $s = \sqrt{T(u)} > 1$, the bound
+$2\log s \le s - s^{-1}$, $\alpha < \frac{1}{2}$, and $T(u) \le 2u$ give
+$T(u)^\alpha \log T(u) \le s(2\log s) \le s^2 - 1 = T(u) - 1 \le 2u - 1$, so
+$\frac{\partial g_\alpha}{\partial\alpha}(u) \ge -(2u - 1)$.
+
+For $0 < \alpha_1 < \alpha_2 \le \frac{1}{2}$ and $\lambda \ge 4$, applying the
+mean value theorem in $\alpha$ and integrating against $e^{-\lambda u}$ gives
+\begin{align*}
+  \frac{K(\alpha_2, \lambda) - K(\alpha_1, \lambda)}{\alpha_2 - \alpha_1}
+  &\ge \frac{1}{4} \int_{1/4}^1 e^{-\lambda u}\,du
+     - \int_1^\infty e^{-\lambda u}(2u - 1)\,du \\
+  &= \frac{e^{-\lambda}}{\lambda}
+     \left(\frac{e^{3\lambda/4} - 1}{4} - 1 - \frac{2}{\lambda}\right) > 0,
+\end{align*}
+because $e^{3\lambda/4} \ge e^3 > 19$ and $\frac{2}{\lambda} \le \frac{1}{2}$.
+Thus $\alpha \mapsto K(\alpha, \lambda)$ is strictly increasing on $(0, 1/2]$.
+
+Continuity on $(0, 1)$ follows from dominated convergence via~\eqref{eq:sublin},
+since on any $[a, b] \subset (0, 1)$ one has
+$|g_\alpha(u)| \le \frac{9 + 2u}{\min(\sin(\pi a), \sin(\pi b))} + 1 + 2u$. For
+$\alpha \in (0, 1/4)$, $\sin(\pi\alpha) \ge 2\alpha$ gives the uniform bound
+$|g_\alpha(u)| \le 21 + 6u$ (on $2\log\sinh u \le -\pi$ with
+$s = -2\log\sinh u \ge \pi$,
+$R^\alpha \frac{\sin(\alpha\theta)}{\sin(\pi\alpha)} \le (2s)\frac{\alpha\pi/s}{2\alpha} = \pi$;
+on $2\log\sinh u > -\pi$, $R^\alpha \le 10 + 2u$ and
+$\frac{\sin(\alpha\theta)}{\sin(\pi\alpha)} \le \frac{\pi}{2} < 2$). Since
+$g_\alpha(u) \to \frac{\theta(u)}{\pi} - 1 < 0$ pointwise as $\alpha \to 0^+$,
+dominated convergence gives~\eqref{eq:K0}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:thresholds}\textup{(a)--(b)}]
+(a) Let $n \ge 1$. By Lemma~\ref{lem:Kmono}, $K(a, 4n) < 0$ for some
+$a \in (0, 1/2)$, while $K(1/2, 4n) = J_{1/2}(4n) > 0$ by
+Theorem~\ref{thm:crossing}(a). By continuity and strict increase on $(0, 1/2]$,
+there is a unique $\alpha_* \in (0, 1/2)$ with $K(\alpha_*, 4n) = 0$,
+$K(\alpha, 4n) < 0$ on $(0, \alpha_*)$, and $K(\alpha, 4n) > 0$ on
+$(\alpha_*, 1/2]$; on $(1/2, 1)$, $K(\alpha, 4n) > 0$ by
+Theorem~\ref{thm:crossing}(a). By~\eqref{eq:MK}, $M_{2n}(\alpha_*) = 0$,
+$M_{2n} > 0$ on $(0, \alpha_*)$, and $M_{2n} < 0$ on $(\alpha_*, 1)$, so
+$\{\alpha \in (0, 1) : M_{2n}(\alpha) \le 0\} = [\alpha_*, 1)$ and its
+infimum~\eqref{eq:alphadef} is $\alpha_{2n} = \alpha_*$.
+
+(b) If $1 \le n < m$, then $M_{2n}(\alpha_{2n}) = 0$ implies
+$M_{2m}(\alpha_{2n}) < 0$ by Theorem~\ref{thm:main}(a), whence
+$0 < \alpha_{2m} < \alpha_{2n} < \frac{1}{2}$ by part~(a).
+\end{proof}
+
+\subsection{Binomial--Mellin series and Gosper telescope proof of Theorem~\texorpdfstring{\ref{thm:thresholds}}{1.4}(c)}\label{subsec:gosper}
+
+To prove $\alpha_4 < \frac{1}{4} < \alpha_2 < \frac{7}{25}$ purely
+arithmetically, we expand~\eqref{eq:logform} at $k = 2$ ($m = 1$) and $k = 4$
+($m = 3$). Define $c_0 := 1$, $c_1 := \frac{1}{2}$, and
+$c_{j+1} := \frac{2j - 1}{2j + 2} c_j$ for $j \ge 1$ (so
+$c_j = \frac{(2j - 3)!!}{2^j j!} \le \frac{1}{j + 1}$). For $t \in [0, 1)$,
+$\sqrt{1 - t} = 1 - \sum_{j=1}^\infty c_j t^j$ (with $b_j = 2(j + 1)c_{j+1}$,
+the remainder $R_N(x) = 1 - \sqrt{1 - x}\sum_{j=0}^{N-1} b_j x^j$ satisfies
+$R_N'(x) = \frac{(2N - 1)b_{N-1} x^{N-1}}{2\sqrt{1 - x}} > 0$ and
+$0 \le 1 - \sqrt{1 - t} - \sum_{j=1}^N c_j t^j \le \frac{t^{N+1}}{2(1 - t)} \to 0$).
+Using $\int_0^1 t^{b - 1}(-\log t)^{\alpha - 1}\,dt = \Gamma(\alpha)\,b^{-\alpha}$
+($b > 0$, $\alpha > 0$) and monotone convergence, for every integer $r \ge 0$,
+\begin{equation}\label{eq:binommel}
+  \int_0^1 t^{r - 1/2}(-\log t)^{\alpha - 1}\sqrt{1 - t}\,dt
+  = \Gamma(\alpha)\left[\left(\frac{2}{2r + 1}\right)^\alpha
+    - \sum_{j=1}^\infty c_j \left(\frac{2}{2(j + r) + 1}\right)^\alpha\right].
+\end{equation}
+From~\eqref{eq:Prod}, $P_{1, 1}(t) = \frac{3}{2}(1 - 2t)$ and
+$P_{3, 3}(t) = \frac{105}{8}(1 - 10t + 24t^2 - 16t^3)$. Substituting
+into~\eqref{eq:logform} via~\eqref{eq:binommel} gives, for every
+$\alpha \in (0, 1)$, constants $C_2(\alpha), C_4(\alpha) > 0$ and absolutely
+convergent series
+\begin{equation}\label{eq:dirser}
+  M_2(\alpha)
+  = -C_2(\alpha) \sum_{j=0}^\infty d_{2, j}\left(\frac{2}{2j + 1}\right)^\alpha,
+  \qquad
+  M_4(\alpha)
+  = -C_4(\alpha) \sum_{j=0}^\infty d_{4, j}\left(\frac{2}{2j + 1}\right)^\alpha,
+\end{equation}
+with coefficients
+\begin{equation}\label{eq:d24}
+\begin{aligned}
+  d_{2, 0} &= 1, \quad d_{2, 1} = -\frac{5}{2}, \quad
+  d_{2, j} = \frac{2j + 3}{2j - 3}\,c_j > 0 \quad (j \ge 2), \\
+  d_{4, 0} &= 1, \quad d_{4, 1} = -\frac{21}{2}, \quad
+  d_{4, 2} = \frac{231}{8}, \quad d_{4, 3} = -\frac{429}{16}, \\
+  d_{4, j} &= \frac{(2j + 3)(2j + 5)(2j + 7)}{(2j - 7)(2j - 5)(2j - 3)}\,c_j > 0
+  \quad (j \ge 4).
+\end{aligned}
+\end{equation}
+Every tail term is strictly positive with rational consecutive ratio
+\begin{equation}\label{eq:drat}
+  \frac{d_{2, j+1}}{d_{2, j}} = \frac{(2j + 5)(2j - 3)}{(2j + 3)(2j + 2)}
+  \quad (j \ge 2),
+  \qquad
+  \frac{d_{4, j+1}}{d_{4, j}} = \frac{(2j + 9)(2j - 7)}{(2j + 3)(2j + 2)}
+  \quad (j \ge 4).
+\end{equation}
+To enclose the $O(j^{-3/2 - \alpha})$ positive tails $\sum_{j=N}^\infty u_j$,
+we use Gosper telescoping with a rational multiplier $R(j) \ge 1$: if
+$R(j + 1) u_{j + 1} \le (R(j) - 1) u_j$ for all $j \ge N$, then
+$\sum_{j=N}^\infty u_j \le R(N) u_N$; if
+$(R(j) - 1) u_j \le R(j + 1) u_{j + 1}$ for all $j \ge N$ and
+$(R(j) - 1) u_j \to 0$, then $\sum_{j=N}^\infty u_j \ge R(N) u_N$. The
+concavity bound $x^\alpha \le (1 - \alpha) + \alpha x$ ($x > 0$) yields
+$\bigl(\frac{2j+1}{2j+3}\bigr)^{1/4} \le \frac{4j+5}{4j+6}$,
+$\bigl(\frac{2j+1}{2j+3}\bigr)^{7/25} \ge \frac{50j+25}{50j+39}$, and
+$\bigl(\frac{2j+1}{2j+3}\bigr)^{1/4} \ge \frac{4j+2}{4j+3}$, and in each case
+$(R(j) - 1)u_j = O(j^{-\alpha}) \to 0$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:thresholds}\textup{(c)}]
+We apply~\eqref{eq:dirser}--\eqref{eq:drat} to each of the three sign claims:
+\begin{enumerate}
+\item \emph{Positivity $M_2(1/4) > 0$.} Take
+$u_j = d_{2, j}\bigl(\frac{2}{2j+1}\bigr)^{1/4}$, $N = 5$, and
+$R_1(j) = \frac{4}{3}(j - 1)$. For $j = 5 + t$ ($t \ge 0$), clearing
+denominators in
+$R_1(j + 1)\frac{(2j+5)(2j-3)(4j+5)}{(2j+3)(2j+2)(4j+6)} \le R_1(j) - 1$ gives
+a polynomial in $t$ with positive coefficients, so
+$\sum_{j=5}^\infty u_j \le R_1(5) u_5 = \frac{16}{3} u_5$. Using
+$(d_{2, 0}, \dots, d_{2, 5}) = (1, -\frac{5}{2}, \frac{7}{8}, \frac{3}{16}, \frac{11}{128}, \frac{13}{256})$
+and fourth-power bounds $r_j^4 > \frac{2}{2j+1}$ for $j \in \{0, 2, 3, 4, 5\}$
+and $r_1^4 < \frac{2}{3}$ with
+$(r_0, \dots, r_5) = \bigl(\frac{2379}{2000}, \frac{1807}{2000}, \frac{1591}{2000}, \frac{1463}{2000}, \frac{687}{1000}, \frac{653}{1000}\bigr)$,
+\[
+  \sum_{j=0}^\infty d_{2, j}\left(\frac{2}{2j + 1}\right)^{1/4}
+  \le \sum_{j=0}^4 d_{2, j} r_j + \frac{16}{3} d_{2, 5} r_5
+  = -\frac{53}{384000} < 0,
+\]
+so $M_2(1/4) > 0$.
+\item \emph{Negativity $M_2(7/25) < 0$.} Take
+$u_j = d_{2, j}\bigl(\frac{2}{2j+1}\bigr)^{7/25}$, $N = 5$, and
+$R_2(j) = \frac{50 j^2 - 35 j + 65}{39(j + 1)}$. For $j = 5 + t$ ($t \ge 0$),
+clearing denominators in
+$R_2(j) - 1 \le R_2(j + 1)\frac{(2j+5)(2j-3)(50j+25)}{(2j+3)(2j+2)(50j+39)}$
+yields a polynomial in $t$ with positive coefficients, so
+$\sum_{j=5}^\infty u_j \ge R_2(5) u_5 = \frac{190}{39} u_5$. With $25$-th-power
+bounds $q_j^{25} < \bigl(\frac{2}{2j+1}\bigr)^7$ for $j \in \{0, 2, 3, 4, 5\}$
+and $q_1^{25} > (2/3)^7$ given by
+$(q_0, \dots, q_5) = \bigl(\frac{607}{500}, \frac{558}{625}, \frac{967}{1250}, \frac{88}{125}, \frac{3281}{5000}, \frac{1551}{2500}\bigr)$,
+\[
+  \sum_{j=0}^\infty d_{2, j}\left(\frac{2}{2j + 1}\right)^{7/25}
+  \ge \sum_{j=0}^4 d_{2, j} q_j + \frac{190}{39} d_{2, 5} q_5
+  = \frac{497}{640000} > 0,
+\]
+so $M_2(7/25) < 0$.
+\item \emph{Negativity $M_4(1/4) < 0$.} Take
+$u_j = d_{4, j}\bigl(\frac{2}{2j+1}\bigr)^{1/4}$, $N = 14$, and
+$R_3(j) = \frac{4 j^2 - 10 j + 8}{3(j + 6)}$. For $j = 14 + t$ ($t \ge 0$),
+clearing denominators in
+$R_3(j) - 1 \le R_3(j + 1)\frac{(2j+9)(2j-7)(4j+2)}{(2j+3)(2j+2)(4j+3)}$
+yields a polynomial in $t$ with positive coefficients, so
+$\sum_{j=14}^\infty u_j \ge R_3(14) u_{14} = \frac{163}{15} u_{14}$. With
+$s_j = k_j / 200000$ satisfying $s_j^4 < \frac{2}{2j+1}$ for
+$j \in \{0, 2, 4, 5, \dots, 14\}$ and $s_j^4 > \frac{2}{2j+1}$ for
+$j \in \{1, 3\}$, where
+\begin{align*}
+  (k_0, \dots, k_4) &= (237841, 180721, 159054, 146223, 137317), \\
+  (k_5, \dots, k_9) &= (130598, 125256, 120855, 117131, 113919), \\
+  (k_{10}, \dots, k_{14}) &= (111104, 108606, 106365, 104338, 102491),
+\end{align*}
+we obtain
+\[
+  \sum_{j=0}^\infty d_{4, j}\left(\frac{2}{2j + 1}\right)^{1/4}
+  \ge \sum_{j=0}^{13} d_{4, j} s_j + \frac{163}{15} d_{4, 14} s_{14}
+  = \frac{1605479279}{20132659200000} > 0,
+\]
+so $M_4(1/4) < 0$.
+\end{enumerate}
+Combining $M_4(1/4) < 0$, $M_2(1/4) > 0$, and $M_2(7/25) < 0$ with
+Theorem~\ref{thm:thresholds}(a) establishes~\eqref{eq:a24}.
+\end{proof}
+
+\subsection{Proof of Theorem~\texorpdfstring{\ref{thm:implication}}{1.5}}\label{subsec:pf15}
+
+\begin{proof}[Proof of Theorem~\ref{thm:implication}]
+(a) Fix $k_0, k \ge 1$. For sufficiency, if $k$ is odd then
+$(-1)^k M_k(\alpha) < 0$ by Theorem~\ref{thm:spectral}(c); if $k_0 = 2n$ is
+even and $k_0 \le k$, then either $k$ is odd, $k = 2n$, or $k = 2m$ with
+$n < m$, where Theorem~\ref{thm:main}(a) applies. For necessity, assume
+\eqref{eq:pairimp} holds and $k = 2m$ ($m \ge 1$) is even. If $k_0$ were odd,
+evaluating~\eqref{eq:pairimp} at $\alpha = \frac{1}{2}\alpha_{2m} \in (0, 1/4)$
+contradicts $(-1)^{k_0} M_{k_0}(\alpha) < 0 < M_{2m}(\alpha)$
+(Theorems~\ref{thm:spectral}(c) and~\ref{thm:thresholds}(a)). Thus $k_0 = 2n$
+($n \ge 1$) is even. If $k < k_0$, then $1 \le m < n$ and
+$0 < \alpha_{2n} < \alpha_{2m} < \frac{1}{2}$ by
+Theorem~\ref{thm:thresholds}(b); evaluating~\eqref{eq:pairimp} at
+$\alpha = \frac{1}{2}(\alpha_{2n} + \alpha_{2m}) \in (\alpha_{2n}, \alpha_{2m})$
+gives $M_{2n}(\alpha) < 0 < M_{2m}(\alpha)$, a contradiction. Hence $k_0 \le k$.
+
+(b) If $k_0 = 2$, \eqref{eq:govimp} holds by Theorem~\ref{thm:main}(b).
+Conversely, if~\eqref{eq:govimp} holds for $k_0 \ge 1$, setting $k = 2$ and
+applying part~(a) shows that $k_0$ is even with $1 \le k_0 \le 2$, so $k_0 = 2$.
+\end{proof}
+
+\section{Asymptotic theory and numerical illustration}\label{sec:asymp}
+
+\subsection{Proof of Theorem~\texorpdfstring{\ref{thm:asymptotic}}{1.6}}\label{subsec:pf16}
+
+We use three elementary hyperbolic inequalities: $2\log\cosh u \le u^2$ for all
+$u \ge 0$ (as $\frac{d}{du}(u^2 - 2\log\cosh u) = \frac{2(u\cosh u - \sinh u)}{\cosh u} \ge 0$);
+$2\log\cosh u \ge \frac{1}{2} u^2$ for all $u \in [0, 1]$ (from
+$\cosh u \ge 1 + \frac{1}{2} u^2$ and
+$\log(1 + v) \ge \frac{2v}{2 + v} \ge \frac{v}{2}$ on $[0, 1/2]$); and
+$u \le \sinh u \le 2u$ for all $u \in [0, 1/2]$ (as $\cosh(1/2) < 2$).
+
+\begin{proof}[Proof of Theorem~\ref{thm:asymptotic}\textup{(a)}]
+Fix $\varepsilon \in (0, 1/4)$, put $L := 4n$, and for $n$ large define
+\begin{equation}\label{eq:apm}
+  \alpha_\pm(n) := \frac{(1 \pm \varepsilon)\log\log L}{2\log L},
+  \qquad
+  L^{-2\alpha_\pm(n)} = (\log L)^{-(1 \pm \varepsilon)}.
+\end{equation}
+For large $n$, $\alpha_\pm(n) \in (0, 1/4)$. Decompose
+$K(\alpha, L) = I_+(\alpha, L) - I_-(\alpha, L)$ with
+\[
+  I_+(\alpha, L)
+  := \int_0^\infty e^{-Lu} R(u)^\alpha\,
+       \frac{\sin(\alpha\theta(u))}{\sin(\pi\alpha)}\,du,
+  \qquad
+  I_-(\alpha, L)
+  := \int_0^\infty e^{-Lu}\bigl(2\log\cosh u\bigr)^\alpha\,du.
+\]
+
+For the upper bound $\alpha_{2n} < \alpha_+(n)$, $2\log\cosh u \le u^2$ gives
+$I_-(\alpha_+, L) \le \Gamma(1 + 2\alpha_+) L^{-1 - 2\alpha_+} \le 2 L^{-1}(\log L)^{-1 - \varepsilon}$
+for large $n$. Restricting $I_+(\alpha_+, L)$ to $[\frac{1}{2L}, \frac{1}{L}]$,
+where $e^{-Lu} \ge e^{-1}$, $R(u)^{\alpha_+} \ge 1$,
+$\pi \le s = -2\log\sinh u \le 2\log(2L) \le 4\log L$, and
+$\frac{\sin(\alpha_+\theta(u))}{\sin(\pi\alpha_+)} \ge \frac{\arctan(\pi/s)}{\pi} \ge \frac{1}{2s} \ge \frac{1}{8\log L}$,
+yields $I_+(\alpha_+, L) \ge \frac{1}{16 e} L^{-1}(\log L)^{-1}$. Once
+$(\log L)^\varepsilon > 32 e$, $K(\alpha_+(n), 4n) > 0$, so
+$M_{2n}(\alpha_+(n)) < 0$ by~\eqref{eq:MK} and $\alpha_{2n} < \alpha_+(n)$ by
+Theorem~\ref{thm:thresholds}(a).
+
+For the lower bound $\alpha_-(n) < \alpha_{2n}$, restricting $I_-(\alpha_-, L)$
+to $[\frac{1}{2L}, \frac{1}{L}]$ with
+$2\log\cosh u \ge \frac{1}{2} u^2 \ge \frac{1}{8 L^2}$ and
+$8^{-\alpha_-} \ge 8^{-1/4} > \frac{1}{4}$ gives
+$I_-(\alpha_-, L) \ge \frac{1}{8e} L^{-1}(\log L)^{-1 + \varepsilon}$. Split
+$I_+(\alpha_-, L)$ at $L^{-1/2}$. On $(0, L^{-1/2}]$,
+$\sinh u \le 2 L^{-1/2}$ gives
+$s = -2\log\sinh u \ge \log L - 2\log 2 \ge \frac{1}{2}\log L \ge \pi$ (for
+$\log L \ge 10$), so $R(u) \le 2s$, $\theta(u) \le \pi/s$,
+$\sin(\pi\alpha_-) \ge 2\alpha_-$, and
+\[
+  R(u)^{\alpha_-}\,\frac{\sin(\alpha_-\theta(u))}{\sin(\pi\alpha_-)}
+  \le \pi(2s)^{\alpha_- - 1}
+  \le \pi(\log L)^{\alpha_- - 1}
+  \le 2\pi(\log L)^{-1}
+\]
+once $\exp\bigl(\frac{(1 - \varepsilon)(\log\log L)^2}{2\log L}\bigr) = (\log L)^{\alpha_-} \le 2$;
+integrating against $e^{-Lu}$ yields at most $2\pi L^{-1}(\log L)^{-1}$. On
+$(L^{-1/2}, \infty)$, using $e^{-Lu} \le e^{-\sqrt{L}/2} e^{-u}$ ($L \ge 4$),
+\eqref{eq:sublin}, and
+$\sin(\pi\alpha_-) \ge 2\alpha_- \ge \frac{1}{2\log L}$ ($\log\log L \ge 1$),
+the tail integral does not exceed
+$2 C_{\mathrm{dom}}(\log L) e^{-\sqrt{L}/2} \le L^{-1}(\log L)^{-1}$ for large
+$n$, where $C_{\mathrm{dom}} = \int_0^\infty e^{-u}(9 + 2u)\,du = 11$.
+Hence $I_+(\alpha_-, L) \le (2\pi + 1) L^{-1}(\log L)^{-1} < I_-(\alpha_-, L)$
+for large $n$, giving $K(\alpha_-(n), 4n) < 0$, $M_{2n}(\alpha_-(n)) > 0$, and
+$\alpha_-(n) < \alpha_{2n}$.
+
+Since $\varepsilon \in (0, 1/4)$ is arbitrary,
+$\frac{2\log(4n)\,\alpha_{2n}}{\log\log(4n)} \to 1$. Multiplying by
+$\frac{\log(2n)}{\log(4n)} \to 1$ and
+$\frac{\log\log(4n)}{\log\log(2n)} \to 1$ gives the first limit
+in~\eqref{eq:doublelog}, and hence $\alpha_{2n} \to 0$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:asymptotic}\textup{(b)}]
+Fix $0 < \alpha < 1$. Substituting $u = \frac{v}{2k}$ in~\eqref{eq:laplace}
+yields, for $k \ge 2$,
+\begin{equation}\label{eq:ABsplit}
+  k(\log k)^{1-\alpha}\,(-1)^k M_k(\alpha)
+  = -\frac{2^{1-\alpha}\Gamma(1-\alpha)}{2\pi\alpha}\bigl(A_k + B_k\bigr),
+\end{equation}
+where
+$A_k := \int_0^\infty e^{-v}(\log k)^{1-\alpha} H_\alpha^+\bigl(\frac{v}{2k}\bigr)\,dv$
+and
+$B_k := (-1)^{k-1}(\log k)^{1-\alpha} \int_0^\infty e^{-v} H_\alpha^-\bigl(\frac{v}{2k}\bigr)\,dv$.
+From $2\log\cosh u \le u^2$, we have
+$|B_k| \le \frac{(\log k)^{1-\alpha}}{(2k)^{2\alpha}}\,\Gamma(2\alpha + 1) \to 0$
+as $k \to \infty$.
+
+For $A_k$, fix $v > 0$ and put $u_k = \frac{v}{2k}$ and
+$s_k = -2\log\sinh u_k$. Since $\frac{\sinh u_k}{u_k} \to 1$, we have
+$\frac{s_k}{2\log k} \to 1$, $\frac{R(u_k)}{\log k} \to 2$,
+$(\log k)\theta(u_k) = (\log k)\arctan(\pi/s_k) \to \frac{\pi}{2}$, and
+$(\log k)\sin(\alpha\theta(u_k)) \to \frac{\pi\alpha}{2}$, whence
+\[
+  (\log k)^{1-\alpha} H_\alpha^+(u_k)
+  = \left(\frac{R(u_k)}{\log k}\right)^\alpha (\log k)\sin(\alpha\theta(u_k))
+  \to 2^{\alpha - 1}\pi\alpha \qquad (k \to \infty).
+\]
+For every $k \ge 16$ (so $\log k \ge 4\log 2 > 2$), we dominate the integrand
+independently of $k$: if $0 < v \le \sqrt{k}$, then
+$u_k \le \frac{1}{2\sqrt{k}} \le \frac{1}{8}$, $\sinh u_k \le 2 u_k \le k^{-1/2}$,
+$s_k \ge \log k > 2$, $R(u_k) \le 3 s_k$, and $\sin(\alpha\theta(u_k)) \le \pi/s_k$,
+giving $(\log k)^{1-\alpha} H_\alpha^+(u_k) \le 3^\alpha \pi < 12$; if
+$v > \sqrt{k}$, writing $e^{-v} \le e^{-v/2} e^{-\sqrt{k}/2}$ and
+$w = \sqrt{k}/2$ gives $(\log k)^{1-\alpha} \le k = 4w^2 \le 8 e^w$, while
+$H_\alpha^+(u_k) \le 9 + 2 u_k < 10 + v$ by~\eqref{eq:sublin}. In both cases
+the integrand is at most $e^{-v/2}(160 + 16v) \in L^1(0, \infty)$. Dominated
+convergence yields $A_k \to 2^{\alpha - 1}\pi\alpha$, and
+substituting $A_k + B_k \to 2^{\alpha - 1}\pi\alpha$ into~\eqref{eq:ABsplit}
+proves~\eqref{eq:largek}.
+\end{proof}
+
+\subsection{Numerical tables}\label{subsec:tables}
+
+Tables~\ref{tab:thresh}--\ref{tab:zeros} list numerical values computed from the
+spectral Laplace representation~\eqref{eq:laplace}--\eqref{eq:parity} (and
+cross-checked against direct quadrature of~\eqref{eq:Mk}), illustrating the
+strict decrease and double-logarithmic convergence of $\alpha_{2n}$, the
+progressive sign flips of $M_k(\alpha)$ across
+$\alpha_6 < \frac{6}{25} < \alpha_4 < \frac{1}{4} < \alpha_2 < \frac{7}{25}$,
+and the crossing parameters $(u_*(\alpha), \lambda_*(\alpha))$ for
+$0 < \alpha < \frac{1}{2}$.
+
+\begin{table}[htbp]
+\centering
+\caption{Even-mode sign-change thresholds $\alpha_{2n}$ and comparison with the
+asymptotic~\eqref{eq:doublelog} (for $2n = 2$, $\log\log 2 < 0$ is omitted).}\label{tab:thresh}
+\begin{tabular}{@{}rccc@{}}
+\toprule
+$2n$ & $\alpha_{2n}$ & $\log\log(2n) / (2\log(2n))$ & $2\log(2n)\,\alpha_{2n} / \log\log(2n)$ \\
+\midrule
+$2$    & $0.2679844655$ & ---            & ---        \\
+$4$    & $0.2445920476$ & $0.1178084068$ & $2.076185$ \\
+$6$    & $0.2326653956$ & $0.1627445231$ & $1.429636$ \\
+$8$    & $0.2249055561$ & $0.1760326880$ & $1.277635$ \\
+$10$   & $0.2192534238$ & $0.1811078443$ & $1.210624$ \\
+$12$   & $0.2148567157$ & $0.1831527743$ & $1.173101$ \\
+$20$   & $0.2035008901$ & $0.1831252929$ & $1.111266$ \\
+$100$  & $0.1750476995$ & $0.1658114211$ & $1.055704$ \\
+$1000$ & $0.1469518063$ & $0.1398894906$ & $1.050485$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Moments $M_k(\alpha)$ ($1 \le k \le 6$) at representative exponents
+$\alpha \in (0, 1)$.}\label{tab:moments}
+\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+$\alpha$ & $M_1(\alpha)$ & $M_2(\alpha)$ & $M_3(\alpha)$ & $M_4(\alpha)$ & $M_5(\alpha)$ & $M_6(\alpha)$ \\
+\midrule
+$1/5$  & $+1.07190417$ & $+0.06949412$ & $+0.23565823$ & $+0.02335772$ & $+0.11797114$ & $+0.01134111$ \\
+$6/25$ & $+1.05211971$ & $+0.02759607$ & $+0.22283937$ & $+0.00227048$ & $+0.11001822$ & $-0.00237444$ \\
+$1/4$  & $+1.04858461$ & $+0.01759912$ & $+0.22036530$ & $-0.00264001$ & $+0.10852700$ & $-0.00552516$ \\
+$7/25$ & $+1.04126860$ & $-0.01152603$ & $+0.21455631$ & $-0.01670303$ & $+0.10512497$ & $-0.01446647$ \\
+$1/2$  & $+1.14775562$ & $-0.22336768$ & $+0.23868900$ & $-0.11325860$ & $+0.12186172$ & $-0.07455093$ \\
+$3/4$  & $+1.98212833$ & $-0.72216024$ & $+0.51023961$ & $-0.34839233$ & $+0.28569902$ & $-0.22651011$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Unique positive zeros $u_*(\alpha)$ of $D_\alpha$ and
+$\lambda_*(\alpha)$ of $J_\alpha$ for $0 < \alpha < \frac{1}{2}$
+(Theorem~\ref{thm:crossing}(b)--(c)).}\label{tab:zeros}
+\begin{tabular}{@{}lcccl@{}}
+\toprule
+$\alpha$ & $u_*(\alpha)$ & $\lambda_*(\alpha)$ & $\lambda_*(\alpha)/2$ & Positive even modes \\
+\midrule
+$1/5$  & $0.0158488545$ & $47.4324438849$ & $23.7162219424$ & $2, 4, \dots, 22$ \\
+$1/4$  & $0.1114286929$ & $6.7418941705$  & $3.3709470852$  & $2$ \\
+$7/25$ & $0.2464956270$ & $2.9159722433$  & $1.4579861216$  & none \\
+$2/5$  & $1.6194999246$ & $0.1947188719$  & $0.0973594360$  & none \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Formal verification}\label{sec:lean}
+
+All definitions, lemmas, and theorems in Sections~\ref{sec:intro}--\ref{sec:asymp}
+are formally verified in Lean~4 against Mathlib~\cite{mathlib2020} in the
+module \texttt{Mathoverflow512616.lean} (namespace
+\texttt{Mathoverflow512616}), with no unproven assumptions and using only the
+standard foundational axioms \texttt{propext}, \texttt{Classical.choice}, and
+\texttt{Quot.sound}. Tables~\ref{tab:defs} and~\ref{tab:thms} record the exact
+correspondence between the objects and theorems of this paper and the exported
+declarations of \texttt{Mathoverflow512616.lean}.
+
+\begin{table}[htbp]
+\centering
+\caption{Exported definitions in \texttt{Mathoverflow512616.lean}.}\label{tab:defs}
+\begin{tabular}{@{}llrl@{}}
+\toprule
+Notation & Lean~4 definition & Line & Paper reference \\
+\midrule
+$w_\alpha(a)$        & \leandecl{gammaWeight}         & 83  & Eq.~\eqref{eq:weight} \\
+$\nu_\alpha$         & \leandecl{gammaMeasure}        & 87  & Eq.~\eqref{eq:weight} \\
+$q_k(a)$             & \leandecl{momentPoly}          & 92  & Eq.~\eqref{eq:qk} \\
+$M_k(\alpha)$        & \leandecl{gammaMoment}         & 96  & Eq.~\eqref{eq:Mk} \\
+$R(u)$               & \leandecl{spectralRadius}      & 100 & Eq.~\eqref{eq:Rtheta} \\
+$\theta(u)$          & \leandecl{spectralAngle}       & 104 & Eq.~\eqref{eq:Rtheta} \\
+$H_\alpha^+(u)$      & \leandecl{upperSpectralKernel} & 108 & Eq.~\eqref{eq:Hpm} \\
+$H_\alpha^-(u)$      & \leandecl{lowerSpectralKernel} & 112 & Eq.~\eqref{eq:Hpm} \\
+$D_\alpha(u)$        & \leandecl{evenSpectralDiff}    & 116 & Eq.~\eqref{eq:DJ} \\
+$J_\alpha(\lambda)$  & \leandecl{evenSpectralLaplace} & 120 & Eq.~\eqref{eq:DJ} \\
+$\alpha_{2n}$        & \leandecl{evenThreshold}       & 125 & Eq.~\eqref{eq:alphadef} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Exported theorems in \texttt{Mathoverflow512616.lean}.}\label{tab:thms}
+\begin{tabular}{@{}llr@{}}
+\toprule
+Paper result & Lean~4 theorem & Line \\
+\midrule
+Theorem~\ref{thm:spectral}(a), eq.~\eqref{eq:legendre} & \leandecl{gammaWeight\_eq\_legendre}         & 136  \\
+Theorem~\ref{thm:spectral}(a), $L^1$ convergence       & \leandecl{integrableOn\_gammaMoment}         & 296  \\
+Theorem~\ref{thm:spectral}(b)                          & \leandecl{spectral\_laplace\_representation} & 3346 \\
+Theorem~\ref{thm:spectral}(c)                          & \leandecl{odd\_gammaMoment\_pos}             & 3486 \\
+Theorem~\ref{thm:crossing}(a)                          & \leandecl{evenSpectralDiff\_pos\_of\_half\_le} & 4567 \\
+Theorem~\ref{thm:crossing}(b)                          & \leandecl{evenSpectralDiff\_unique\_crossing} & 4776 \\
+Theorem~\ref{thm:crossing}(c)                          & \leandecl{evenSpectralLaplace\_propagation}  & 5029 \\
+Theorem~\ref{thm:main}(a)                              & \leandecl{even\_gammaMoment\_hierarchy}      & 5439 \\
+Theorem~\ref{thm:main}(b), main inequality             & \leandecl{mathoverflow\_512616}              & 5459 \\
+Theorem~\ref{thm:main}(b), strict form                 & \leandecl{mathoverflow\_512616\_strict}      & 5471 \\
+Theorem~\ref{thm:thresholds}(a)                        & \leandecl{even\_mode\_unique\_threshold}     & 6053 \\
+Theorem~\ref{thm:thresholds}(b)                        & \leandecl{evenThreshold\_strictAnti}         & 6144 \\
+Theorem~\ref{thm:thresholds}(c)                        & \leandecl{evenThreshold\_two\_four\_bounds}  & 7170 \\
+Theorem~\ref{thm:implication}(a)                       & \leandecl{signed\_moment\_implication\_iff}  & 7192 \\
+Theorem~\ref{thm:implication}(b)                       & \leandecl{unique\_governing\_index}          & 7238 \\
+Theorem~\ref{thm:asymptotic}(a)                        & \leandecl{evenThreshold\_tendsto\_double\_log} & 7603 \\
+Theorem~\ref{thm:asymptotic}(b)                        & \leandecl{signed\_gammaMoment\_asymptotic}   & 7842 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{9}
+
+\bibitem{andrews1999}
+G.~E. Andrews, R.~Askey, and R.~Roy, \emph{Special Functions}, Encyclopedia of
+Mathematics and its Applications, vol.~71, Cambridge University Press,
+Cambridge, 1999, \url{https://doi.org/10.1017/CBO9781107325937}.
+
+\bibitem{mathlib2020}
+The mathlib Community, \emph{The Lean mathematical library}, in Proceedings of
+the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs
+(CPP 2020), Association for Computing Machinery, New York, 2020, pp.~367--381,
+\url{https://doi.org/10.1145/3372885.3373824}.
+
+\bibitem{paris2001}
+R.~B. Paris and D.~Kaminski, \emph{Asymptotics and Mellin--Barnes Integrals},
+Encyclopedia of Mathematics and its Applications, vol.~85, Cambridge University
+Press, Cambridge, 2001, \url{https://doi.org/10.1017/CBO9780511546662}.
+
+\bibitem{schilling2012}
+R.~L. Schilling, R.~Song, and Z.~Vondr\'{a}\v{c}ek, \emph{Bernstein Functions:
+Theory and Applications}, 2nd ed., De Gruyter Studies in Mathematics, vol.~37,
+Walter de Gruyter, Berlin, 2012, \url{https://doi.org/10.1515/9783110269338}.
+
+\bibitem{shohat1943}
+J.~A. Shohat and J.~D. Tamarkin, \emph{The Problem of Moments}, Mathematical
+Surveys, no.~1, American Mathematical Society, New York, 1943,
+\url{https://doi.org/10.1090/surv/001}.
+
+\bibitem{user672587}
+user672587, \emph{Does this gamma-ratio moment inequality hold?}, MathOverflow
+question~512616, June~25, 2026,
+\url{https://mathoverflow.net/questions/512616}.
+
+\bibitem{whittaker2021}
+E.~T. Whittaker and G.~N. Watson, \emph{A Course of Modern Analysis}, 5th ed.,
+Cambridge University Press, Cambridge, 2021,
+\url{https://doi.org/10.1017/9781009004091}.
+
+\bibitem{widder1941}
+D.~V. Widder, \emph{The Laplace Transform}, Princeton Mathematical Series,
+vol.~6, Princeton University Press, Princeton, NJ, 1941,
+\url{https://doi.org/10.1515/9781400876457}.
+
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,262 @@
+version: "v0.4"
+
+project:
+  name: "mathoverflow-512616"
+  description: >-
+    Lean 4 / Mathlib formalization of the companion paper
+    paper/mathoverflow_512616.tex resolving MathOverflow question 512616 posed
+    by user672587 (June 25, 2026) on the gamma-ratio moments
+    M_k(alpha) = int_0^inf (prod_{j=1}^{k-1} (a - j) / (a + j + 1)) d nu_alpha(a)
+    for 0 < alpha < 1 and k >= 1, where
+    d nu_alpha(a) = 2 (2 a)^(-1 - alpha) Gamma(2 a + 1) / (2^(2 a) Gamma(a) Gamma(a + 2)) da.
+    Establishes absolute integrability and an exact spectral Laplace
+    representation of (-1)^k M_k(alpha) via Legendre duplication, iterated
+    Mellin-Rodrigues integration by parts, a double-Stieltjes keyhole-slit
+    Cauchy representation of t^(-1) (-log t)^(alpha - 1), an arcsine-shift
+    evaluation of the Poisson-Beta integral, and hyperbolic integration by
+    parts; proves strict positivity and strict decrease of all odd moments
+    M_{2n+1}(alpha); proves strict positivity of the even-mode difference kernel
+    D_alpha on (0, inf) for 1 / 2 <= alpha < 1 and a unique simple crossing
+    u_*(alpha) > 0 for 0 < alpha < 1 / 2; derives variation-diminishing Laplace
+    propagation, the strict hierarchy M_{2n}(alpha) <= 0 -> M_{2m}(alpha) < 0
+    for 1 <= n < m, and the affirmative inequality M_2(alpha) <= 0 ->
+    (-1)^k M_k(alpha) <= 0 for all k >= 1 (strict for all k != 2); proves
+    existence, uniqueness, and strict decrease of the even-mode thresholds
+    alpha_{2n} in (0, 1 / 2) with Gosper-certified bounds
+    alpha_4 < 1 / 4 < alpha_2 < 7 / 25 and double-logarithmic asymptotic
+    alpha_{2n} ~ log(log(2 n)) / (2 log(2 n)); classifies all pairwise sign
+    implications across k_0, k >= 1 (singling out k_0 = 2 as unique universal
+    governing index); and proves k (log k)^(1 - alpha) (-1)^k M_k(alpha) ->
+    -Gamma(1 - alpha) / 2 as k -> inf.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.CA", "math.FA"]
+  msc2020: ["26A48", "33B15", "26D15", "44A10"]
+
+sources:
+  - title: "Spectral Single-Crossing and Sign Propagation for Gamma-Ratio Moments"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/mathoverflow_512616.tex"
+    relationship: "other"
+    note: "Complete affirmative resolution of MathOverflow question 512616 (with strict inequality for all k != 2), exact double-Stieltjes spectral Laplace representation, global half-angle single-crossing dichotomy and variation-diminishing Laplace propagation, uniqueness, strict decrease, rational Gosper enclosures, and double-logarithmic asymptotic of all even-mode thresholds alpha_{2n}, pairwise sign-implication classification, and large-k moment asymptotic, formalized in Lean 4 with companion AMS paper (paper/mathoverflow_512616.tex, paper/mathoverflow_512616.pdf)."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Does this gamma-ratio moment inequality hold?"
+    authors:
+      - "user672587"
+    id: "https://mathoverflow.net/questions/512616"
+    type: "other"
+    location: "MathOverflow question 512616, https://mathoverflow.net/questions/512616 (June 25, 2026)"
+    relationship: "background"
+    note: "Defines the positive measure d nu_alpha(a) on (0, inf) and the gamma-ratio moments M_k(alpha) for 0 < alpha < 1 and k >= 1, and asks whether M_2(alpha) <= 0 implies (-1)^k M_k(alpha) <= 0 for every integer k >= 1."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "Special Functions"
+    authors:
+      - "G. E. Andrews"
+      - "R. Askey"
+      - "R. Roy"
+    id: "https://doi.org/10.1017/CBO9781107325937"
+    type: "book"
+    location: "Encyclopedia of Mathematics and its Applications, vol. 71, Cambridge University Press, Cambridge, 1999"
+    relationship: "background"
+    note: "Standard reference for the Euler gamma and beta integrals, Legendre duplication, and Euler reflection identities."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "Bernstein Functions: Theory and Applications"
+    authors:
+      - "R. L. Schilling"
+      - "R. Song"
+      - "Z. Vondracek"
+    id: "https://doi.org/10.1515/9783110269338"
+    type: "book"
+    location: "De Gruyter Studies in Mathematics, vol. 37, 2nd ed., Walter de Gruyter, Berlin, 2012"
+    relationship: "background"
+    note: "Background reference on complete monotonicity, Stieltjes transforms, and Laplace spectral representations."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "The Laplace Transform"
+    authors:
+      - "D. V. Widder"
+    id: "https://doi.org/10.1515/9781400876457"
+    type: "book"
+    location: "Princeton Mathematical Series, vol. 6, Princeton University Press, Princeton, NJ, 1941"
+    relationship: "background"
+    note: "Classical reference on Laplace and Stieltjes transforms and sign properties of integral kernels."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+
+status:
+  scope: >-
+    Complete proofs of all 17 exported theorems across 11 tactic-free public
+    definitions in namespace Mathoverflow512616: Legendre duplication and
+    strict positivity of gammaWeight, absolute integrability and measure-integral
+    representation of gammaMoment, exact spectral Laplace representation via
+    upperSpectralKernel and lowerSpectralKernel, strict positivity and strict
+    decrease of all odd moments, strict positivity of evenSpectralDiff and
+    evenSpectralLaplace for 1 / 2 <= alpha < 1, unique positive crossing of
+    evenSpectralDiff for 0 < alpha < 1 / 2, variation-diminishing Laplace
+    propagation and unique zero of evenSpectralLaplace, strict even-mode sign
+    hierarchy, affirmative resolution of MathOverflow 512616 and strict form for
+    all k != 2, uniqueness and strict decrease of evenThreshold n in (0, 1 / 2),
+    certified bounds evenThreshold 2 < 1 / 4 < evenThreshold 1 < 7 / 25,
+    necessary and sufficient characterization of all pairwise signed moment
+    implications, uniqueness of the universal governing index k_0 = 2,
+    double-logarithmic asymptotic of evenThreshold n, and exact large-k
+    asymptotic of (-1)^k M_k(alpha).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "Gemini"
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: >-
+        Gemini multi-agent system performing proof construction, Lean 4
+        formalization against Mathlib, kernel and axiom verification,
+        comparator checking, and AMS paper preparation.
+      scope: >-
+        Double-Stieltjes spectral Laplace transformation, arcsine-shift
+        Poisson-Beta evaluation, global half-angle single-crossing proof,
+        variation-diminishing Laplace propagation, Gosper-telescoped rational
+        threshold certificates, asymptotic analysis, Lean 4 formalization in
+        Mathoverflow512616.lean, and companion exposition
+        paper/mathoverflow_512616.tex.
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: >-
+    Verified all 11 public definitions and 17 exported theorem statements
+    against MathOverflow question 512616, independently verified the spectral
+    Laplace identity, all numerical threshold, moment, and crossing tables, and
+    all three exact rational Gosper certificates in Python, checked zero-sorry
+    and standard-axiom-only compilation under mathlibStandardSet linters,
+    verified Challenge.lean against Solution.lean with comparator, and checked
+    alignment with paper/mathoverflow_512616.tex.
+
+dependencies:
+  lean: "leanprover/lean4:v4.35.0-rc2"
+  mathlib: "v4.35.0-rc2"
+
+entrypoints:
+  - path: "Mathoverflow512616.lean"
+    description: >-
+      Self-contained definitions and proofs resolving MathOverflow question
+      512616 together with the double-Stieltjes spectral Laplace formula,
+      single-crossing dichotomy, even-mode threshold theory, pairwise sign
+      implication classification, and threshold and moment asymptotics.
+  - path: "Challenge.lean"
+    description: >-
+      Statement-only challenge module containing all 11 tactic-free public
+      definitions and 17 exported theorem signatures for comparator
+      verification.
+  - path: "Solution.lean"
+    description: >-
+      Solution module importing Mathoverflow512616 for kernel-level verification
+      against Challenge.lean via comparator.
+
+alignment:
+  definitions: "matched"
+  statements:
+    - source: "Theorem 1.1(a), eq. (7) (paper/mathoverflow_512616.tex)"
+      lean: "Mathoverflow512616.gammaWeight_eq_legendre"
+      module: "Mathoverflow512616"
+      status: "proved"
+      note: "Legendre duplication formula w_alpha(a) = (2^(-alpha) / sqrt pi) a^(-alpha) Gamma(a + 1 / 2) / Gamma(a + 2) and strict positivity w_alpha(a) > 0 for all a > 0."
+    - source: "Theorem 1.1(a) (paper/mathoverflow_512616.tex)"
+      lean: "Mathoverflow512616.integrableOn_gammaMoment"
+      module: "Mathoverflow512616"
+      status: "proved"
+      note: "Absolute Lebesgue integrability of q_k(a) w_alpha(a) on (0, inf) and identity M_k(alpha) = int q_k d nu_alpha for 0 < alpha < 1 and k >= 1."
+    - source: "Theorem 1.1(b) (paper/mathoverflow_512616.tex)"
+      lean: "Mathoverflow512616.spectral_laplace_representation"
+      module: "Mathoverflow512616"
+      status: "proved"
+      note: "Exact spectral Laplace representation (-1)^k M_k(alpha) = -(2^(1 - alpha) Gamma(1 - alpha) / (pi alpha)) int_0^inf exp(-2 k u) (H^+_alpha(u) + (-1)^(k - 1) H^-_alpha(u)) du with L^1 integrability of both spectral terms."
+    - source: "Theorem 1.1(c) (paper/mathoverflow_512616.tex)"
+      lean: "Mathoverflow512616.odd_gammaMoment_pos"
+      module: "Mathoverflow512616"
+      status: "proved"
+      note: "Strict positivity M_{2n+1}(alpha) > 0 (equivalently (-1)^k M_k(alpha) < 0 for odd k) and strict decrease M_{2m+1}(alpha) < M_{2n+1}(alpha) for n < m across 0 < alpha < 1."
+    - source: "Theorem 1.2(a) (paper/mathoverflow_512616.tex)"
+      lean: "Mathoverflow512616.evenSpectralDiff_pos_of_half_le"
+      module: "Mathoverflow512616"
+      status: "proved"
+      note: "For 1 / 2 <= alpha < 1, strict positivity D_alpha(u) > 0 for u > 0 and J_alpha(lam) > 0 for lam > 0, and strict negativity M_{2n}(alpha) < 0 for all n >= 1."
+    - source: "Theorem 1.2(b) (paper/mathoverflow_512616.tex)"
+      lean: "Mathoverflow512616.evenSpectralDiff_unique_crossing"
+      module: "Mathoverflow512616"
+      status: "proved"
+      note: "For 0 < alpha < 1 / 2, existence and uniqueness of u_0 > 0 with D_alpha(u_0) = 0, D_alpha > 0 on (0, u_0), and D_alpha < 0 on (u_0, inf)."
+    - source: "Theorem 1.2(c) (paper/mathoverflow_512616.tex)"
+      lean: "Mathoverflow512616.evenSpectralLaplace_propagation"
+      module: "Mathoverflow512616"
+      status: "proved"
+      note: "For 0 < alpha < 1 / 2, strict Laplace propagation exp(-(mu - lam) u_0) J_alpha(lam) < J_alpha(mu) for 0 < lam < mu and unique zero lam_0 > 0 of J_alpha."
+    - source: "Theorem 1.3(a) (paper/mathoverflow_512616.tex)"
+      lean: "Mathoverflow512616.even_gammaMoment_hierarchy"
+      module: "Mathoverflow512616"
+      status: "proved"
+      note: "Strict even-mode propagation M_{2n}(alpha) <= 0 -> M_{2m}(alpha) < 0 for all 0 < alpha < 1 and 1 <= n < m."
+    - source: "Theorem 1.3(b) (paper/mathoverflow_512616.tex)"
+      lean: "Mathoverflow512616.mathoverflow_512616"
+      module: "Mathoverflow512616"
+      status: "proved"
+      note: "Affirmative resolution of MathOverflow question 512616: for all 0 < alpha < 1, M_2(alpha) <= 0 implies (-1)^k M_k(alpha) <= 0 for every integer k >= 1."
+    - source: "Theorem 1.3(b) (paper/mathoverflow_512616.tex)"
+      lean: "Mathoverflow512616.mathoverflow_512616_strict"
+      module: "Mathoverflow512616"
+      status: "proved"
+      note: "Strict strengthening: for all 0 < alpha < 1, M_2(alpha) <= 0 implies (-1)^k M_k(alpha) < 0 for every integer k >= 1 with k != 2."
+    - source: "Theorem 1.4(a) (paper/mathoverflow_512616.tex)"
+      lean: "Mathoverflow512616.even_mode_unique_threshold"
+      module: "Mathoverflow512616"
+      status: "proved"
+      note: "For each n >= 1, evenThreshold n lies in (0, 1 / 2) and is the unique zero of M_{2n} in (0, 1), with M_{2n} > 0 on (0, alpha_{2n}) and M_{2n} < 0 on (alpha_{2n}, 1)."
+    - source: "Theorem 1.4(b) (paper/mathoverflow_512616.tex)"
+      lean: "Mathoverflow512616.evenThreshold_strictAnti"
+      module: "Mathoverflow512616"
+      status: "proved"
+      note: "Strict decrease 0 < alpha_{2m} < alpha_{2n} < 1 / 2 for all integers 1 <= n < m."
+    - source: "Theorem 1.4(c) (paper/mathoverflow_512616.tex)"
+      lean: "Mathoverflow512616.evenThreshold_two_four_bounds"
+      module: "Mathoverflow512616"
+      status: "proved"
+      note: "Certified rational enclosures alpha_4 < 1 / 4 < alpha_2 < 7 / 25 with M_4(1 / 4) < 0 < M_2(1 / 4)."
+    - source: "Theorem 1.5(a) (paper/mathoverflow_512616.tex)"
+      lean: "Mathoverflow512616.signed_moment_implication_iff"
+      module: "Mathoverflow512616"
+      status: "proved"
+      note: "For k_0, k >= 1, (-1)^(k_0) M_{k_0}(alpha) <= 0 -> (-1)^k M_k(alpha) <= 0 holds across alpha in (0, 1) iff k is odd or (k_0 is even and k_0 <= k)."
+    - source: "Theorem 1.5(b) (paper/mathoverflow_512616.tex)"
+      lean: "Mathoverflow512616.unique_governing_index"
+      module: "Mathoverflow512616"
+      status: "proved"
+      note: "Among all integers k_0 >= 1, k_0 = 2 is the unique index such that (-1)^(k_0) M_{k_0}(alpha) <= 0 implies (-1)^k M_k(alpha) <= 0 for all k >= 1 and alpha in (0, 1)."
+    - source: "Theorem 1.6(a) (paper/mathoverflow_512616.tex)"
+      lean: "Mathoverflow512616.evenThreshold_tendsto_double_log"
+      module: "Mathoverflow512616"
+      status: "proved"
+      note: "Double-logarithmic threshold asymptotic 2 log(2 n) alpha_{2n} / log(log(2 n)) -> 1 and alpha_{2n} -> 0 as n -> inf."
+    - source: "Theorem 1.6(b) (paper/mathoverflow_512616.tex)"
+      lean: "Mathoverflow512616.signed_gammaMoment_asymptotic"
+      module: "Mathoverflow512616"
+      status: "proved"
+      note: "Exact large-k asymptotic k (log k)^(1 - alpha) (-1)^k M_k(alpha) -> -Gamma(1 - alpha) / 2 as k -> inf for every fixed 0 < alpha < 1."
